@@ -12,6 +12,13 @@ dist
 dist-ssr
 *.local
 .env
+.env.*
+!.env.example
+
+# Test output
+coverage
+cypress/videos
+cypress/screenshots
 
 # Editor directories and files
 .vscode/*

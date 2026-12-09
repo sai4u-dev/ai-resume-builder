@@ -52,7 +52,7 @@ const loaderStyles = `
     0%, 100% { opacity: 0.45; }
     50% { opacity: 1; }
   }
-`;
+`
 
 export default function CircularLoader({ label = 'Preparing your workspace' }) {
   return (
@@ -61,5 +61,5 @@ export default function CircularLoader({ label = 'Preparing your workspace' }) {
       <div className="rl-ring" />
       <span className="rl-label">{label}</span>
     </div>
-  );
+  )
 }

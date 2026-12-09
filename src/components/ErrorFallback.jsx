@@ -1,13 +1,13 @@
-import { useNavigate } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, Home } from "lucide-react";
+import { useNavigate } from 'react-router-dom'
+import { AlertTriangle, ArrowLeft, Home } from 'lucide-react'
 
 function ErrorFallback({ resetErrorBoundary }) {
-  const navigate = useNavigate();
+  const navigate = useNavigate()
 
   const goHome = () => {
-    resetErrorBoundary?.();
-    navigate("/");
-  };
+    resetErrorBoundary?.()
+    navigate('/')
+  }
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-ink px-6 py-20 text-center text-paper">
@@ -26,7 +26,8 @@ function ErrorFallback({ resetErrorBoundary }) {
           <span className="font-serif italic text-violet-2">error occurred.</span>
         </h1>
         <p className="mt-5 max-w-sm text-sm leading-relaxed text-silver">
-          We hit a snag rendering this page. Nothing was lost — head back and pick up where you left off.
+          We hit a snag rendering this page. Nothing was lost — head back and pick up where you left
+          off.
         </p>
 
         <button onClick={goHome} className="btn-primary mt-9">
@@ -43,7 +44,7 @@ function ErrorFallback({ resetErrorBoundary }) {
         </button>
       </div>
     </div>
-  );
+  )
 }
 
-export default ErrorFallback;
+export default ErrorFallback

@@ -1,39 +1,102 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useDispatch } from 'react-redux'
 import {
-  ArrowRight, Sparkles, Target, FileText, Wand2,
-  CheckCircle2, Star, MousePointerClick, ScanSearch, Gauge,
-  ChevronRight, LayoutTemplate, Download, Quote
+  ArrowRight,
+  Sparkles,
+  Target,
+  FileText,
+  Wand2,
+  CheckCircle2,
+  Star,
+  MousePointerClick,
+  ScanSearch,
+  Gauge,
+  LayoutTemplate,
+  Download,
 } from 'lucide-react'
-import { templates, TEMPLATES_ID } from '../constant'
-import { clearStoreData, updateStoreData } from '../features/formDataSlice'
-import templateOneInitialState from '../utils/templatesQuestions/template_1'
-import templateTwoInitialState from '../utils/templatesQuestions/template_2'
+import { RESUME_TEMPLATES } from '../utils/resumeTemplates'
 import { Reveal, Ambient, SectionHeading, ScoreRing, Brand } from '../components/ui'
+import TemplateThumb from '../components/TemplateThumb'
 
 /* ── Static data ─────────────────────────────────────────────── */
 const logos = ['Stripe', 'Linear', 'Vercel', 'Notion', 'Figma', 'Spotify']
 
 const features = [
-  { icon: Wand2, title: 'AI writing that sounds like you', desc: 'Turn rough notes into sharp, recruiter-ready bullets. Our AI refines tone, impact, and clarity without the generic fluff.' },
-  { icon: Target, title: 'ATS scoring that actually helps', desc: 'See exactly how your resume performs against applicant tracking systems, with concrete fixes you can apply in one click.' },
-  { icon: ScanSearch, title: 'Job description matching', desc: 'Paste a job post and get a tailored match score, missing keywords, and suggestions to close the gap.' },
-  { icon: LayoutTemplate, title: 'Precision-crafted templates', desc: 'Layouts designed by typographers and recruiters. Clean hierarchy, perfect spacing, zero clutter.' },
-  { icon: MousePointerClick, title: 'Effortless editing', desc: 'Drag to reorder sections, edit inline, and watch your resume update in real time. No fiddly formatting.' },
-  { icon: Download, title: 'Pixel-perfect export', desc: 'Export a crisp, print-ready PDF that looks identical to your preview. What you see is what you get.' },
+  {
+    icon: Wand2,
+    title: 'AI writing that sounds like you',
+    desc: 'Turn rough notes into sharp, recruiter-ready bullets. Our AI refines tone, impact, and clarity without the generic fluff.',
+  },
+  {
+    icon: Target,
+    title: 'ATS scoring that actually helps',
+    desc: 'See exactly how your resume performs against applicant tracking systems, with concrete fixes you can apply in one click.',
+  },
+  {
+    icon: ScanSearch,
+    title: 'Job description matching',
+    desc: 'Paste a job post and get a tailored match score, missing keywords, and suggestions to close the gap.',
+  },
+  {
+    icon: LayoutTemplate,
+    title: 'Precision-crafted templates',
+    desc: 'Layouts designed by typographers and recruiters. Clean hierarchy, perfect spacing, zero clutter.',
+  },
+  {
+    icon: MousePointerClick,
+    title: 'Effortless editing',
+    desc: 'Drag to reorder sections, edit inline, and watch your resume update in real time. No fiddly formatting.',
+  },
+  {
+    icon: Download,
+    title: 'Pixel-perfect export',
+    desc: 'Export a crisp, print-ready PDF that looks identical to your preview. What you see is what you get.',
+  },
 ]
 
 const steps = [
-  { num: '01', icon: LayoutTemplate, title: 'Pick a template', desc: 'Choose a layout built for your career stage — clean, confident, and recruiter-approved.' },
-  { num: '02', icon: FileText, title: 'Tell your story', desc: 'Fill in guided sections with smart prompts. Our AI helps you phrase every achievement.' },
-  { num: '03', icon: Sparkles, title: 'Ship with confidence', desc: 'Check your ATS score, tailor to the role, and download a resume that gets interviews.' },
+  {
+    num: '01',
+    icon: LayoutTemplate,
+    title: 'Pick a template',
+    desc: 'Choose a layout built for your career stage — clean, confident, and recruiter-approved.',
+  },
+  {
+    num: '02',
+    icon: FileText,
+    title: 'Tell your story',
+    desc: 'Fill in guided sections with smart prompts. Our AI helps you phrase every achievement.',
+  },
+  {
+    num: '03',
+    icon: Sparkles,
+    title: 'Ship with confidence',
+    desc: 'Check your ATS score, tailor to the role, and download a resume that gets interviews.',
+  },
 ]
 
 const testimonials = [
-  { quote: 'I went from a messy doc to a polished resume in 20 minutes. Landed three interviews the first week.', name: 'Priya Sharma', role: 'Product Designer', initial: 'P' },
-  { quote: 'The ATS scoring is a game changer. I finally understood why my applications were disappearing.', name: 'Marcus Lee', role: 'Software Engineer', initial: 'M' },
-  { quote: 'It feels like a tool built by people who actually care about craft. Every detail is considered.', name: 'Elena Ruiz', role: 'Marketing Lead', initial: 'E' },
+  {
+    quote:
+      'I went from a messy doc to a polished resume in 20 minutes. Landed three interviews the first week.',
+    name: 'Priya Sharma',
+    role: 'Product Designer',
+    initial: 'P',
+  },
+  {
+    quote:
+      'The ATS scoring is a game changer. I finally understood why my applications were disappearing.',
+    name: 'Marcus Lee',
+    role: 'Software Engineer',
+    initial: 'M',
+  },
+  {
+    quote:
+      'It feels like a tool built by people who actually care about craft. Every detail is considered.',
+    name: 'Elena Ruiz',
+    role: 'Marketing Lead',
+    initial: 'E',
+  },
 ]
 
 /* ── Interactive resume preview (hero) ───────────────────────── */
@@ -55,9 +118,18 @@ function HeroPreview() {
   return (
     <div className="relative animate-fade-up delay-3">
       {/* glow behind */}
-      <div className="absolute -inset-8 rounded-[32px] bg-gradient-to-b from-violet/20 via-violet/5 to-transparent blur-2xl" aria-hidden="true" />
-      <div className="absolute -right-6 -top-6 h-40 w-40 rounded-full bg-violet/20 blur-[80px] animate-pulse-glow" aria-hidden="true" />
-      <div className="absolute -bottom-10 -left-8 h-48 w-48 rounded-full bg-indigo-500/15 blur-[90px] animate-pulse-glow delay-4" aria-hidden="true" />
+      <div
+        className="absolute -inset-8 rounded-[32px] bg-gradient-to-b from-violet/20 via-violet/5 to-transparent blur-2xl"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute -right-6 -top-6 h-40 w-40 rounded-full bg-violet/20 blur-[80px] animate-pulse-glow"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute -bottom-10 -left-8 h-48 w-48 rounded-full bg-indigo-500/15 blur-[90px] animate-pulse-glow delay-4"
+        aria-hidden="true"
+      />
 
       <div className="relative rounded-[22px] border border-white/10 bg-[#141418]/80 p-2 shadow-[0_30px_100px_rgba(0,0,0,0.55)] backdrop-blur-xl">
         {/* Window chrome */}
@@ -95,7 +167,9 @@ function HeroPreview() {
             <div className="flex items-start justify-between gap-4 border-b border-[#E5E7EB] pb-4">
               <div>
                 <p className="font-serif text-[22px] tracking-tight text-[#111]">Alex Morgan</p>
-                <p className="mt-0.5 text-[10px] font-medium tracking-[0.14em] uppercase text-[#6B7280]">Senior Product Designer</p>
+                <p className="mt-0.5 text-[10px] font-medium tracking-[0.14em] uppercase text-[#6B7280]">
+                  Senior Product Designer
+                </p>
               </div>
               <div className="text-right text-[9px] leading-relaxed text-[#6B7280]">
                 <p>alex@example.com</p>
@@ -105,25 +179,42 @@ function HeroPreview() {
             </div>
 
             <div className="mt-4">
-              <p className="text-[9px] font-bold tracking-[0.18em] uppercase text-[#111]">Experience</p>
+              <p className="text-[9px] font-bold tracking-[0.18em] uppercase text-[#111]">
+                Experience
+              </p>
               <div className="mt-2 space-y-3">
                 <div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[11px] font-semibold text-[#111]">Lead Product Designer <span className="font-normal text-[#6B7280]">· Stripe</span></p>
+                    <p className="text-[11px] font-semibold text-[#111]">
+                      Lead Product Designer{' '}
+                      <span className="font-normal text-[#6B7280]">· Stripe</span>
+                    </p>
                     <p className="text-[9px] text-[#9CA3AF]">2022 — Present</p>
                   </div>
                   <ul className="mt-1.5 space-y-1 text-[9.5px] leading-[1.55] text-[#4B5563]">
-                    <li className="flex gap-1.5"><span className="mt-[5px] h-1 w-1 flex-shrink-0 rounded-full bg-violet-500" />Led redesign of checkout flow, increasing conversion by <span className="font-semibold text-[#111]">18%</span>.</li>
-                    <li className="flex gap-1.5"><span className="mt-[5px] h-1 w-1 flex-shrink-0 rounded-full bg-violet-500" />Built a design system adopted by 6 product teams.</li>
+                    <li className="flex gap-1.5">
+                      <span className="mt-[5px] h-1 w-1 flex-shrink-0 rounded-full bg-violet-500" />
+                      Led redesign of checkout flow, increasing conversion by{' '}
+                      <span className="font-semibold text-[#111]">18%</span>.
+                    </li>
+                    <li className="flex gap-1.5">
+                      <span className="mt-[5px] h-1 w-1 flex-shrink-0 rounded-full bg-violet-500" />
+                      Built a design system adopted by 6 product teams.
+                    </li>
                   </ul>
                 </div>
                 <div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[11px] font-semibold text-[#111]">Product Designer <span className="font-normal text-[#6B7280]">· Figma</span></p>
+                    <p className="text-[11px] font-semibold text-[#111]">
+                      Product Designer <span className="font-normal text-[#6B7280]">· Figma</span>
+                    </p>
                     <p className="text-[9px] text-[#9CA3AF]">2019 — 2022</p>
                   </div>
                   <ul className="mt-1.5 space-y-1 text-[9.5px] leading-[1.55] text-[#4B5563]">
-                    <li className="flex gap-1.5"><span className="mt-[5px] h-1 w-1 flex-shrink-0 rounded-full bg-violet-500" />Shipped collaborative prototyping used by 2M+ designers.</li>
+                    <li className="flex gap-1.5">
+                      <span className="mt-[5px] h-1 w-1 flex-shrink-0 rounded-full bg-violet-500" />
+                      Shipped collaborative prototyping used by 2M+ designers.
+                    </li>
                   </ul>
                 </div>
               </div>
@@ -131,16 +222,33 @@ function HeroPreview() {
 
             <div className="mt-4 grid grid-cols-2 gap-4">
               <div>
-                <p className="text-[9px] font-bold tracking-[0.18em] uppercase text-[#111]">Skills</p>
+                <p className="text-[9px] font-bold tracking-[0.18em] uppercase text-[#111]">
+                  Skills
+                </p>
                 <div className="mt-2 flex flex-wrap gap-1">
-                  {['Product Strategy', 'Figma', 'Prototyping', 'Design Systems', 'User Research'].map((s) => (
-                    <span key={s} className="rounded border border-[#E5E7EB] bg-[#F9FAFB] px-1.5 py-0.5 text-[8.5px] text-[#374151]">{s}</span>
+                  {[
+                    'Product Strategy',
+                    'Figma',
+                    'Prototyping',
+                    'Design Systems',
+                    'User Research',
+                  ].map((s) => (
+                    <span
+                      key={s}
+                      className="rounded border border-[#E5E7EB] bg-[#F9FAFB] px-1.5 py-0.5 text-[8.5px] text-[#374151]"
+                    >
+                      {s}
+                    </span>
                   ))}
                 </div>
               </div>
               <div>
-                <p className="text-[9px] font-bold tracking-[0.18em] uppercase text-[#111]">Education</p>
-                <p className="mt-2 text-[10px] font-semibold text-[#111]">BFA, Interaction Design</p>
+                <p className="text-[9px] font-bold tracking-[0.18em] uppercase text-[#111]">
+                  Education
+                </p>
+                <p className="mt-2 text-[10px] font-semibold text-[#111]">
+                  BFA, Interaction Design
+                </p>
                 <p className="text-[9px] text-[#6B7280]">California College of the Arts</p>
                 <p className="text-[9px] text-[#9CA3AF]">2015 — 2019</p>
               </div>
@@ -154,17 +262,31 @@ function HeroPreview() {
                 <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-4">
                   <div className="flex items-center justify-between">
                     <p className="text-[11px] font-medium text-silver">ATS Score</p>
-                    <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">Excellent</span>
+                    <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                      Excellent
+                    </span>
                   </div>
                   <div className="mt-3 flex items-end gap-4">
                     <ScoreRing value={92} size={72} stroke={6}>
                       <span className="text-[16px] font-semibold text-white">92</span>
                     </ScoreRing>
                     <div className="flex-1 space-y-2 pb-1">
-                      {[['Keywords', 96], ['Formatting', 92], ['Readability', 88]].map(([k, v]) => (
+                      {[
+                        ['Keywords', 96],
+                        ['Formatting', 92],
+                        ['Readability', 88],
+                      ].map(([k, v]) => (
                         <div key={k}>
-                          <div className="flex justify-between text-[9px] text-silver mb-1"><span>{k}</span><span className="text-white">{v}</span></div>
-                          <div className="h-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-violet to-violet-2" style={{ width: `${v}%` }} /></div>
+                          <div className="flex justify-between text-[9px] text-silver mb-1">
+                            <span>{k}</span>
+                            <span className="text-white">{v}</span>
+                          </div>
+                          <div className="h-1 rounded-full bg-white/10">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-violet to-violet-2"
+                              style={{ width: `${v}%` }}
+                            />
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -178,11 +300,16 @@ function HeroPreview() {
                     <p className="text-[11px] font-semibold text-white">AI suggestion</p>
                   </div>
                   <p className="mt-3 text-[11px] leading-relaxed text-[#D4D4D8]">
-                    Add a measurable outcome to your second bullet. For example: <span className="text-violet-2">“reducing handoff time by 30%.”</span>
+                    Add a measurable outcome to your second bullet. For example:{' '}
+                    <span className="text-violet-2">“reducing handoff time by 30%.”</span>
                   </p>
                   <div className="mt-4 flex gap-2">
-                    <button className="rounded-md bg-violet px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-violet-2 transition-colors">Apply</button>
-                    <button className="rounded-md border border-white/10 px-3 py-1.5 text-[10px] font-medium text-silver hover:text-white transition-colors">Dismiss</button>
+                    <button className="rounded-md bg-violet px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-violet-2 transition-colors">
+                      Apply
+                    </button>
+                    <button className="rounded-md border border-white/10 px-3 py-1.5 text-[10px] font-medium text-silver hover:text-white transition-colors">
+                      Dismiss
+                    </button>
                   </div>
                 </div>
                 <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-4">
@@ -193,7 +320,9 @@ function HeroPreview() {
                     </div>
                     <span className="text-[12px] font-semibold text-emerald-400">86%</span>
                   </div>
-                  <p className="mt-2 text-[10px] text-silver">Strong match for <span className="text-white">Senior Product Designer</span></p>
+                  <p className="mt-2 text-[10px] text-silver">
+                    Strong match for <span className="text-white">Senior Product Designer</span>
+                  </p>
                 </div>
               </>
             )}
@@ -227,7 +356,10 @@ function HeroPreview() {
                         <span className="text-white font-medium">{r.val}%</span>
                       </div>
                       <div className="h-1 rounded-full bg-white/10">
-                        <div className="h-full rounded-full bg-gradient-to-r from-violet to-emerald-400 transition-all duration-700" style={{ width: `${r.val}%` }} />
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-violet to-emerald-400 transition-all duration-700"
+                          style={{ width: `${r.val}%` }}
+                        />
                       </div>
                     </div>
                   ))}
@@ -241,22 +373,36 @@ function HeroPreview() {
                   <p className="text-[12px] font-semibold text-white">Job match</p>
                   <span className="text-[18px] font-semibold text-emerald-400">86%</span>
                 </div>
-                <p className="text-[10px] text-silver mb-4">for <span className="text-white">Senior Product Designer at Linear</span></p>
+                <p className="text-[10px] text-silver mb-4">
+                  for <span className="text-white">Senior Product Designer at Linear</span>
+                </p>
                 <div className="h-1.5 rounded-full bg-white/10 mb-5">
                   <div className="h-full w-[86%] rounded-full bg-gradient-to-r from-emerald-500 to-emerald-300" />
                 </div>
-                <p className="text-[10px] font-semibold tracking-wider uppercase text-silver mb-2">Matched keywords</p>
+                <p className="text-[10px] font-semibold tracking-wider uppercase text-silver mb-2">
+                  Matched keywords
+                </p>
                 <div className="flex flex-wrap gap-1.5 mb-4">
-                  {['Design systems', 'Figma', 'Prototyping', 'User research', 'Strategy'].map((k) => (
-                    <span key={k} className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[9px] text-emerald-400">
-                      <CheckCircle2 size={9} /> {k}
-                    </span>
-                  ))}
+                  {['Design systems', 'Figma', 'Prototyping', 'User research', 'Strategy'].map(
+                    (k) => (
+                      <span
+                        key={k}
+                        className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[9px] text-emerald-400"
+                      >
+                        <CheckCircle2 size={9} /> {k}
+                      </span>
+                    ),
+                  )}
                 </div>
-                <p className="text-[10px] font-semibold tracking-wider uppercase text-silver mb-2">Missing keywords</p>
+                <p className="text-[10px] font-semibold tracking-wider uppercase text-silver mb-2">
+                  Missing keywords
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {['Stakeholder management', 'A/B testing', 'Accessibility'].map((k) => (
-                    <span key={k} className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 text-[9px] text-amber-400">
+                    <span
+                      key={k}
+                      className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 text-[9px] text-amber-400"
+                    >
                       + {k}
                     </span>
                   ))}
@@ -278,25 +424,13 @@ function HeroPreview() {
 /* ── Page ────────────────────────────────────────────────────── */
 export default function Home() {
   const navigate = useNavigate()
-  const dispatch = useDispatch()
-  const [selectedTemplate, setSelectedTemplate] = useState(null)
+  const [selectedTemplate, setSelectedTemplate] = useState(RESUME_TEMPLATES[0])
 
   function handleProceed() {
     if (!selectedTemplate) return
-    let selectedQuestions
-    if (selectedTemplate.id === TEMPLATES_ID.TEMPLATE_1) selectedQuestions = templateOneInitialState
-    else if (selectedTemplate.id === TEMPLATES_ID.TEMPLATE_2) selectedQuestions = templateTwoInitialState
-    else selectedQuestions = templateOneInitialState
-    dispatch(updateStoreData(selectedQuestions))
-    localStorage.setItem('userData', JSON.stringify(selectedQuestions))
-    navigate('/userDetails')
+    setStorageItem('resume-template', selectedTemplate.id)
+    navigate('/resume')
   }
-
-  useEffect(() => {
-    localStorage.removeItem('userData')
-    localStorage.removeItem('submittedFormCount')
-    dispatch(clearStoreData())
-  }, [dispatch])
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#0A0A0C] text-[#F5F5F7]">
@@ -318,15 +452,24 @@ export default function Home() {
 
             <h1 className="mt-7 animate-fade-up delay-1 text-balance text-[42px] font-semibold leading-[1.06] tracking-[-0.045em] text-white sm:text-5xl md:text-6xl lg:text-[68px]">
               Your story,
-              <span className="block font-serif italic font-normal tracking-[-0.02em] text-violet-2"> beautifully told.</span>
+              <span className="block font-serif italic font-normal tracking-[-0.02em] text-violet-2">
+                {' '}
+                beautifully told.
+              </span>
             </h1>
 
             <p className="mt-7 max-w-lg animate-fade-up delay-2 text-[16px] leading-[1.75] text-silver md:text-[17px]">
-              Craft a resume that feels unmistakably yours. Intelligent writing, real-time ATS scoring, and design that commands attention.
+              Craft a resume that feels unmistakably yours. Intelligent writing, real-time ATS
+              scoring, and design that commands attention.
             </p>
 
             <div className="mt-10 flex flex-wrap items-center gap-4 animate-fade-up delay-3">
-              <button onClick={() => document.getElementById('templates')?.scrollIntoView({ behavior: 'smooth' })} className="btn-primary">
+              <button
+                onClick={() =>
+                  document.getElementById('templates')?.scrollIntoView({ behavior: 'smooth' })
+                }
+                className="btn-primary"
+              >
                 Build your resume
                 <ArrowRight size={16} />
               </button>
@@ -339,12 +482,20 @@ export default function Home() {
               <div className="flex items-center gap-3">
                 <div className="flex -space-x-2">
                   {['P', 'M', 'E', 'J'].map((c, i) => (
-                    <span key={i} className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#0A0A0C] bg-gradient-to-br from-violet/60 to-indigo-600/60 text-[10px] font-semibold text-white" style={{ zIndex: 4 - i }}>{c}</span>
+                    <span
+                      key={i}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#0A0A0C] bg-gradient-to-br from-violet/60 to-indigo-600/60 text-[10px] font-semibold text-white"
+                      style={{ zIndex: 4 - i }}
+                    >
+                      {c}
+                    </span>
                   ))}
                 </div>
                 <div>
                   <div className="flex items-center gap-0.5 text-amber-400">
-                    {[...Array(5)].map((_, i) => <Star key={i} size={11} fill="currentColor" />)}
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} size={11} fill="currentColor" />
+                    ))}
                   </div>
                   <p className="text-[11px] text-silver mt-0.5">Loved by 12,000+ job seekers</p>
                 </div>
@@ -364,10 +515,17 @@ export default function Home() {
       {/* ── LOGOS ────────────────────────────────────────────── */}
       <section className="relative border-y border-white/[0.06] bg-white/[0.015]">
         <div className="mx-auto max-w-7xl px-5 py-8 md:px-8">
-          <p className="mb-5 text-center text-[11px] font-medium tracking-[0.2em] uppercase text-silver-2">Helping candidates land roles at</p>
+          <p className="mb-5 text-center text-[11px] font-medium tracking-[0.2em] uppercase text-silver-2">
+            Helping candidates land roles at
+          </p>
           <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4 md:gap-x-16">
             {logos.map((name) => (
-              <span key={name} className="text-[15px] font-semibold tracking-tight text-white/25 hover:text-white/50 transition-colors duration-300 select-none">{name}</span>
+              <span
+                key={name}
+                className="text-[15px] font-semibold tracking-tight text-white/25 hover:text-white/50 transition-colors duration-300 select-none"
+              >
+                {name}
+              </span>
             ))}
           </div>
         </div>
@@ -377,7 +535,14 @@ export default function Home() {
       <section className="relative mx-auto max-w-7xl px-5 py-24 md:px-8 md:py-32">
         <SectionHeading
           eyebrow="Why ResumeAI"
-          title={<>Everything you need. <span className="font-serif italic font-normal text-violet-2">Nothing you don't.</span></>}
+          title={
+            <>
+              Everything you need.{' '}
+              <span className="font-serif italic font-normal text-violet-2">
+                Nothing you don't.
+              </span>
+            </>
+          }
           description="A resume builder that respects your time and your craft. Powerful AI, thoughtful design, and zero friction."
         />
         <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -390,7 +555,9 @@ export default function Home() {
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet/10 text-violet-2 ring-1 ring-violet/20 transition-all duration-300 group-hover:bg-violet/15 group-hover:shadow-[0_0_24px_rgba(139,92,246,0.2)]">
                     <Icon size={20} />
                   </div>
-                  <h3 className="mt-5 text-[17px] font-semibold tracking-tight text-white">{f.title}</h3>
+                  <h3 className="mt-5 text-[17px] font-semibold tracking-tight text-white">
+                    {f.title}
+                  </h3>
                   <p className="mt-2.5 text-[14px] leading-relaxed text-silver">{f.desc}</p>
                 </div>
               </Reveal>
@@ -407,7 +574,13 @@ export default function Home() {
               <SectionHeading
                 align="left"
                 eyebrow="How it works"
-                title={<>From blank page to <span className="font-serif italic font-normal text-violet-2">job-ready</span> in minutes.</>}
+                title={
+                  <>
+                    From blank page to{' '}
+                    <span className="font-serif italic font-normal text-violet-2">job-ready</span>{' '}
+                    in minutes.
+                  </>
+                }
                 description="Three simple steps. No learning curve, no formatting headaches."
               />
               <div className="mt-10 space-y-6">
@@ -420,10 +593,14 @@ export default function Home() {
                           <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-violet-2">
                             <Icon size={18} />
                           </div>
-                          {i < steps.length - 1 && <div className="mt-2 w-px flex-1 bg-gradient-to-b from-violet/30 to-transparent" />}
+                          {i < steps.length - 1 && (
+                            <div className="mt-2 w-px flex-1 bg-gradient-to-b from-violet/30 to-transparent" />
+                          )}
                         </div>
                         <div className="pb-6">
-                          <p className="text-[10px] font-semibold tracking-[0.18em] text-violet-2/70 mb-1">{s.num}</p>
+                          <p className="text-[10px] font-semibold tracking-[0.18em] text-violet-2/70 mb-1">
+                            {s.num}
+                          </p>
                           <h3 className="text-[16px] font-semibold text-white">{s.title}</h3>
                           <p className="mt-1.5 text-[14px] leading-relaxed text-silver">{s.desc}</p>
                         </div>
@@ -439,48 +616,53 @@ export default function Home() {
               <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-6 md:p-8">
                 <div className="flex items-end justify-between gap-4 mb-6">
                   <div>
-                    <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-violet-2 mb-2">Choose a template</p>
-                    <h3 className="text-2xl font-semibold tracking-tight text-white">Start with a strong foundation.</h3>
+                    <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-violet-2 mb-2">
+                      Choose a template
+                    </p>
+                    <h3 className="text-2xl font-semibold tracking-tight text-white">
+                      Start with a strong foundation.
+                    </h3>
                   </div>
-                  <span className="hidden sm:inline-flex text-[11px] text-silver">{templates.length} templates</span>
+                  <span className="hidden sm:inline-flex text-[11px] text-silver">
+                    {RESUME_TEMPLATES.length} templates
+                  </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  {templates.map((t) => {
+                <div className="grid max-h-[420px] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3">
+                  {RESUME_TEMPLATES.map((t) => {
                     const isSelected = selectedTemplate?.id === t.id
-                    const isLocked = t.locked
                     return (
                       <button
                         key={t.id}
-                        onClick={() => !isLocked && setSelectedTemplate(t)}
-                        className={`group relative rounded-xl border text-left transition-all duration-300 overflow-hidden ${isLocked ? 'cursor-not-allowed opacity-60 border-white/[0.06]' : isSelected ? 'border-violet/60 shadow-[0_0_0_1px_rgba(139,92,246,0.6),0_16px_40px_rgba(139,92,246,0.18)]' : 'border-white/[0.08] hover:border-white/20 hover:-translate-y-1'}`}
+                        onClick={() => setSelectedTemplate(t)}
+                        className={`group relative overflow-hidden rounded-xl border text-left transition-all duration-300 ${isSelected ? 'border-violet/60 shadow-[0_0_0_1px_rgba(139,92,246,0.6),0_16px_40px_rgba(139,92,246,0.18)]' : 'border-white/[0.08] hover:-translate-y-1 hover:border-white/20'}`}
                       >
-                        <div className="aspect-[3/4] overflow-hidden bg-[#1A1A1F]">
-                          <img src={t.src} alt={`${t.id} template`} className={`h-full w-full object-cover object-top transition-transform duration-500 ${!isLocked ? 'group-hover:scale-[1.03]' : 'grayscale'}`} loading="lazy" />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0C] via-transparent to-transparent opacity-60" />
+                        <div className="aspect-[3/4] overflow-hidden bg-white">
+                          <TemplateThumb
+                            template={t}
+                            className="transition-transform duration-500 group-hover:scale-[1.03]"
+                          />
                         </div>
 
-                        <div className="absolute inset-x-0 bottom-0 p-4">
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0A0A0C] via-[#0A0A0C]/85 to-transparent p-3 pt-8">
                           <div className="flex items-center justify-between gap-2">
-                            <div>
-                              <p className="text-[13px] font-semibold text-white">{t.id}</p>
-                              <p className="text-[10px] text-silver mt-0.5">{t.id === 'Fresher' ? 'Best for students & early career' : 'Best for experienced professionals'}</p>
+                            <div className="min-w-0">
+                              <p className="truncate text-[12px] font-semibold text-white">
+                                {t.name}
+                              </p>
+                              <p className="truncate text-[9.5px] text-silver">{t.tagline}</p>
                             </div>
                             {isSelected && (
-                              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-violet text-white">
-                                <CheckCircle2 size={14} />
+                              <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-violet text-white">
+                                <CheckCircle2 size={12} />
                               </span>
                             )}
                           </div>
                         </div>
 
-                        {isLocked && (
-                          <div className="absolute inset-0 flex items-center justify-center bg-[#0A0A0C]/40 backdrop-blur-[2px]">
-                            <span className="rounded-full border border-white/15 bg-black/40 px-3 py-1.5 text-[10px] font-semibold tracking-wide text-white backdrop-blur">Coming soon</span>
-                          </div>
+                        {isSelected && (
+                          <div className="pointer-events-none absolute inset-0 rounded-xl ring-2 ring-inset ring-violet/60" />
                         )}
-
-                        {isSelected && <div className="absolute inset-0 ring-2 ring-inset ring-violet/60 rounded-xl pointer-events-none" />}
                       </button>
                     )
                   })}
@@ -492,10 +674,12 @@ export default function Home() {
                     disabled={!selectedTemplate}
                     className="btn-violet flex-1 justify-center disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none"
                   >
-                    Continue with {selectedTemplate ? selectedTemplate.id : 'a template'}
+                    Open editor with {selectedTemplate ? selectedTemplate.name : 'a template'}
                     <ArrowRight size={16} />
                   </button>
-                  <p className="text-[11px] text-silver-2 text-center sm:text-left">Free forever. No sign-up required.</p>
+                  <p className="text-[11px] text-silver-2 text-center sm:text-left">
+                    Free forever. No sign-up required.
+                  </p>
                 </div>
               </div>
             </Reveal>
@@ -507,18 +691,28 @@ export default function Home() {
       <section className="relative mx-auto max-w-7xl px-5 py-24 md:px-8 md:py-32">
         <SectionHeading
           eyebrow="Loved by job seekers"
-          title={<>Built for people who take their <span className="font-serif italic font-normal text-violet-2">next step</span> seriously.</>}
+          title={
+            <>
+              Built for people who take their{' '}
+              <span className="font-serif italic font-normal text-violet-2">next step</span>{' '}
+              seriously.
+            </>
+          }
         />
         <div className="mt-14 grid gap-5 md:grid-cols-3">
           {testimonials.map((t, i) => (
             <Reveal key={t.name} delay={i * 90}>
               <div className="h-full rounded-2xl border border-white/[0.07] bg-white/[0.025] p-7 transition-all duration-300 hover:border-white/15">
                 <div className="flex items-center gap-1 text-amber-400 mb-5">
-                  {[...Array(5)].map((_, j) => <Star key={j} size={13} fill="currentColor" />)}
+                  {[...Array(5)].map((_, j) => (
+                    <Star key={j} size={13} fill="currentColor" />
+                  ))}
                 </div>
                 <p className="text-[15px] leading-[1.75] text-[#D4D4D8]">“{t.quote}”</p>
                 <div className="mt-7 flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet/50 to-indigo-600/50 text-[12px] font-semibold text-white">{t.initial}</div>
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet/50 to-indigo-600/50 text-[12px] font-semibold text-white">
+                    {t.initial}
+                  </div>
                   <div>
                     <p className="text-[13px] font-semibold text-white">{t.name}</p>
                     <p className="text-[11px] text-silver">{t.role}</p>
@@ -534,22 +728,33 @@ export default function Home() {
       <section className="relative px-5 pb-24 md:px-8 md:pb-32">
         <Reveal>
           <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[28px] border border-violet/20 bg-gradient-to-b from-violet/[0.12] to-white/[0.02] px-8 py-16 text-center md:px-16 md:py-20">
-            <div className="absolute -top-24 left-1/2 h-64 w-96 -translate-x-1/2 rounded-full bg-violet/25 blur-[100px]" aria-hidden="true" />
+            <div
+              className="absolute -top-24 left-1/2 h-64 w-96 -translate-x-1/2 rounded-full bg-violet/25 blur-[100px]"
+              aria-hidden="true"
+            />
             <div className="relative">
               <p className="section-label justify-center">Ready when you are</p>
               <h2 className="mx-auto max-w-3xl text-balance text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl md:text-5xl">
-                Your next chapter <span className="font-serif italic font-normal text-violet-2">deserves</span> a better resume.
+                Your next chapter{' '}
+                <span className="font-serif italic font-normal text-violet-2">deserves</span> a
+                better resume.
               </h2>
               <p className="mx-auto mt-5 max-w-xl text-[16px] leading-relaxed text-silver">
-                Join thousands of candidates who turned their experience into offers. It takes less than 10 minutes.
+                Join thousands of candidates who turned their experience into offers. It takes less
+                than 10 minutes.
               </p>
               <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
-                <button onClick={() => document.getElementById('templates')?.scrollIntoView({ behavior: 'smooth' })} className="btn-primary">
+                <button
+                  onClick={() =>
+                    document.getElementById('templates')?.scrollIntoView({ behavior: 'smooth' })
+                  }
+                  className="btn-primary"
+                >
                   Build your resume — free
                   <ArrowRight size={16} />
                 </button>
-                <button onClick={() => navigate('/preview')} className="btn-secondary">
-                  See a sample preview
+                <button onClick={() => navigate('/resume')} className="btn-secondary">
+                  Open the editor
                 </button>
               </div>
             </div>
@@ -562,12 +767,36 @@ export default function Home() {
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 md:flex-row">
           <Brand />
           <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-2 text-[13px] text-silver">
-            <button onClick={() => navigate('/dashboard')} className="hover:text-white transition-colors">Dashboard</button>
-            <button onClick={() => navigate('/userDetails')} className="hover:text-white transition-colors">Builder</button>
-            <button onClick={() => navigate('/preview')} className="hover:text-white transition-colors">Preview</button>
-            <button onClick={() => navigate('/resume')} className="hover:text-white transition-colors">Editor</button>
+            <button
+              onClick={() => navigate('/dashboard')}
+              className="hover:text-white transition-colors"
+            >
+              Dashboard
+            </button>
+            <button
+              onClick={() => navigate('/resume')}
+              className="hover:text-white transition-colors"
+            >
+              Editor
+            </button>
+            <button
+              onClick={() => navigate('/docs')}
+              className="hover:text-white transition-colors"
+            >
+              Documentation
+            </button>
+            <a
+              href="https://github.com"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-white transition-colors"
+            >
+              GitHub
+            </a>
           </div>
-          <p className="text-[12px] text-silver-2">© {new Date().getFullYear()} ResumeAI. Crafted with care.</p>
+          <p className="text-[12px] text-silver-2">
+            © {new Date().getFullYear()} ResumeAI. Crafted with care.
+          </p>
         </div>
       </footer>
     </div>
