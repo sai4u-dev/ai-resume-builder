@@ -1,4 +1,6 @@
 {
+  "installCommand": "npm i --legacy-peer-deps",
+  "buildCommand": "npm run build",
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
