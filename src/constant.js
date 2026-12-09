@@ -320,7 +320,7 @@ const certifications = [
   },
 ];
 
-const intership = [
+export const internshipQuestions = [
   {
     displayQuestion: "Certification Name",
     id: nanoid(),
@@ -763,7 +763,7 @@ function shortenUrl(url) {
     }
 
     return `${u.hostname}/${parts[0] || ""}`;
-  } catch (e) {
+  } catch {
     return url;
   }
 }

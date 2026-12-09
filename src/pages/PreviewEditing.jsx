@@ -1,528 +1,910 @@
-import { useState, useRef, useEffect } from "react";
-import { BsCode, BsGithub } from "react-icons/bs";
-import { FaGlobe, FaLinkedinIn } from "react-icons/fa";
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import {
+  Sparkles, Wand2, Target, Gauge, Download, CheckCircle2, GripVertical,
+  Plus, Trash2, ArrowLeft, Briefcase, GraduationCap, FolderGit2, User,
+  Wrench, Loader2, RefreshCw, FileText, Mail, Phone, MapPin, Globe,
+  Github, Linkedin, ArrowRight, Zap, ChevronRight, X, Save, TrendingUp
+} from 'lucide-react'
+import { ScoreRing, Chip } from '../components/ui'
 
-// ─── Dummy  data ────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'resume-data'
+
 const INIT = {
-    firstName: "Alex", lastName: "Morgan", title: "Full-Stack Developer",
-    email: "alex@example.com", phone: "+91 98765 43210",
-    location: "Hyderabad, India", linkedin: "linkedin.com/in/alexmorgan",
-    github: "github.com/alexmorgan", website: "alexmorgan.dev",
-    summary: "Passionate developer with 3+ years of experience building scalable web applications. Skilled in React, Node.js, and cloud infrastructure.",
-    skills: "React, Node.js, TypeScript, MongoDB, AWS, Docker, Git",
-    certifications: "AWS Certified Developer, Google Cloud Associate",
-    languages: "English, Hindi, Telugu",
-    experience: [
-        { company: "TechCorp Solutions", role: "Senior Developer", startDate: "Jan 2022", endDate: "", current: true, description: "Led a team of 5 engineers to build a real-time analytics dashboard serving 50k+ users." },
-        { company: "StartupXYZ", role: "Frontend Developer", startDate: "Jun 2020", endDate: "Dec 2021", current: false, description: "Built responsive React applications and improved page load speed by 40%." },
-    ],
-    education: [
-        { institution: "JNTU Hyderabad", degree: "B.Tech", field: "Computer Science", startYear: "2016", endYear: "2020", grade: "8.4 CGPA" },
-    ],
-    projects: [
-        { name: "Accio Connect", description: "A social platform for developer cohorts with real-time messaging.", tech: "React, Node.js, MongoDB, Socket.io", link: "github.com/alexmorgan/accio" },
-        { name: "Portfolio CMS", description: "Headless CMS for personal portfolios with drag-and-drop editing.", tech: "Next.js, Prisma, PostgreSQL", link: "github.com/alexmorgan/cms" },
-    ],
-};
+  firstName: 'Alex', lastName: 'Morgan', title: 'Senior Product Designer',
+  email: 'alex@example.com', phone: '+1 (415) 555-0132',
+  location: 'San Francisco, CA', linkedin: 'linkedin.com/in/alexmorgan',
+  github: 'github.com/alexmorgan', website: 'alexmorgan.design',
+  summary: 'Product designer with 7+ years crafting intuitive, high-impact experiences for consumer and enterprise products. Led design systems and cross-functional teams to ship features used by millions.',
+  skills: 'Product Strategy, Design Systems, Figma, Prototyping, User Research, Interaction Design, Accessibility, Data Analysis',
+  certifications: 'Google UX Design Certificate, Nielsen Norman Group UX Certification',
+  languages: 'English, Spanish',
+  experience: [
+    { company: 'Stripe', role: 'Lead Product Designer', startDate: 'Jan 2022', endDate: '', current: true, description: 'Led redesign of the checkout experience, increasing conversion by 18% across 40M+ transactions.\nBuilt and scaled a design system adopted by 6 product teams, reducing design debt by 35%.' },
+    { company: 'Figma', role: 'Product Designer', startDate: 'Jun 2019', endDate: 'Dec 2021', current: false, description: 'Shipped collaborative prototyping tools used by 2M+ designers worldwide.\nPartnered with research to cut onboarding drop-off by 22%.' },
+  ],
+  education: [
+    { institution: 'California College of the Arts', degree: 'BFA', field: 'Interaction Design', startYear: '2015', endYear: '2019', grade: 'Magna Cum Laude' },
+  ],
+  projects: [
+    { name: 'Canvas', description: 'An AI-assisted whiteboard for distributed product teams.\nGrew to 12k active users in the first quarter.', tech: 'React, TypeScript, Figma Plugin API', link: 'github.com/alexmorgan/canvas' },
+    { name: 'Type Scale', description: 'Open-source typographic scale generator for design systems.', tech: 'Next.js, Tailwind, Vercel', link: 'github.com/alexmorgan/typescale' },
+  ],
+}
 
-// ─── Tiny helpers ─────────────────────────────────────────────────────────────
-const arrFromCSV = (str) => str.split(",").map(s => s.trim()).filter(Boolean);
+const ACCENTS = [
+  { name: 'Violet', value: '#7C5CFF' },
+  { name: 'Indigo', value: '#4F6BFF' },
+  { name: 'Emerald', value: '#10B981' },
+  { name: 'Rose', value: '#F43F5E' },
+  { name: 'Amber', value: '#F59E0B' },
+]
 
-// ─── sub-components ──────────────────────────────────────────────────────────
-function SectionTitle({ children }) {
-    return (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "18px 0 10px" }}>
-            <span style={{ fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: "#f97316" }}>{children}</span>
-            <div style={{ flex: 1, height: 1.5, background: "linear-gradient(to right, #f97316, #fed7aa, transparent)" }} />
+const TABS = [
+  { id: 'personal', label: 'Personal', icon: User },
+  { id: 'experience', label: 'Experience', icon: Briefcase },
+  { id: 'education', label: 'Education', icon: GraduationCap },
+  { id: 'projects', label: 'Projects', icon: FolderGit2 },
+  { id: 'skills', label: 'Skills', icon: Wrench },
+]
+
+const SAMPLE_JD = `We're hiring a Senior Product Designer to lead end-to-end design for our developer platform. You'll own design systems, drive user research, and partner closely with engineering. Requirements: 5+ years product design experience, strong systems thinking, prototyping, accessibility, stakeholder management, and experience with data-informed design. Familiarity with AI products is a plus.`
+
+const STOP_WORDS = new Set(['this','that','with','from','your','have','will','and','the','for','are','you','our','their','they','them','who','what','when','where','which','into','over','more','most','also','than','then','been','being','were','was','has','had','but','not','can','all','any','use','using','used','work','works','working','role','team','teams','years','year','strong','plus','experience','designer','design'])
+
+const ACTION_VERBS = ['Led','Built','Launched','Designed','Shipped','Improved','Optimized','Scaled','Drove','Delivered','Partnered','Reduced','Increased']
+
+/* ── Small field components ─────────────────────────────────── */
+function Field({ label, value, onChange, placeholder, textarea, type = 'text' }) {
+  return (
+    <label className="block">
+      {label && <span className="mb-1.5 block text-[10px] font-semibold tracking-[0.12em] uppercase text-silver-2">{label}</span>}
+      {textarea ? (
+        <textarea
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          rows={3}
+          className="input-dark resize-y"
+        />
+      ) : (
+        <input
+          type={type}
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          className="input-dark"
+        />
+      )}
+    </label>
+  )
+}
+
+function IconBtn({ children, onClick, title, tone = 'default' }) {
+  const tones = {
+    default: 'text-silver hover:text-white hover:bg-white/[0.06]',
+    danger: 'text-red-400/70 hover:text-red-400 hover:bg-red-500/10',
+    violet: 'text-violet-2 hover:text-white hover:bg-violet/15',
+  }
+  return (
+    <button type="button" onClick={onClick} title={title} className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${tones[tone]}`}>
+      {children}
+    </button>
+  )
+}
+
+function Editable({ value, onChange, className = '', placeholder = '' }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (ref.current && ref.current.innerText !== value) ref.current.innerText = value || ''
+  }, [value])
+  return (
+    <div
+      ref={ref}
+      contentEditable
+      suppressContentEditableWarning
+      spellCheck={false}
+      role="textbox"
+      aria-label={placeholder || 'Editable text'}
+      onBlur={(e) => onChange(e.currentTarget.innerText.trim())}
+      className={`outline-none rounded-sm transition-all duration-150 hover:bg-[#7C5CFF]/[0.05] focus:bg-[#7C5CFF]/[0.07] focus:ring-1 focus:ring-[#7C5CFF]/40 ${className}`}
+    />
+  )
+}
+
+/* ── Section shell ──────────────────────────────────────────── */
+function SectionShell({ id, title, children, dragId, setDragId, overId, setOverId, onReorder, onSectionClick }) {
+  return (
+    <section
+      draggable
+      onDragStart={(e) => { setDragId(id); e.dataTransfer.effectAllowed = 'move' }}
+      onDragOver={(e) => { e.preventDefault(); if (id !== dragId) setOverId(id) }}
+      onDrop={(e) => { e.preventDefault(); if (dragId && dragId !== id) onReorder(dragId, id); setDragId(null); setOverId(null) }}
+      onDragEnd={() => { setDragId(null); setOverId(null) }}
+      className={`group/section relative rounded-sm px-2 -mx-2 transition-all duration-200 ${overId === id && dragId !== id ? 'bg-[#7C5CFF]/[0.06] ring-1 ring-[#7C5CFF]/30' : ''} ${dragId === id ? 'opacity-50' : ''}`}
+      onClick={() => onSectionClick(id)}
+    >
+      <div className='absolute -left-6 top-1 flex flex-col items-center gap-1 opacity-0 transition-opacity group-hover/section:opacity-100 print:hidden'>
+        <GripVertical size={14} className='cursor-grab text-[#C4C4CC]' />
+      </div>
+      <div className='mb-2 flex items-center gap-2'>
+        <h2 className='text-[10px] font-bold tracking-[0.18em] uppercase text-[#111]'>{title}</h2>
+        <div className='h-px flex-1 bg-[#E5E7EB]' />
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/* ── Resume paper ───────────────────────────────────────────── */
+function ResumePaper({ data, accent, order, onReorder, onInline, onSectionClick }) {
+  const arrFromCSV = (s) => s.split(',').map((x) => x.trim()).filter(Boolean)
+  const [dragId, setDragId] = useState(null)
+  const [overId, setOverId] = useState(null)
+
+  const dragProps = { dragId, setDragId, overId, setOverId, onReorder, onSectionClick }
+
+  const sections = {
+    summary: (
+      <section key="summary" className="group/section relative" onClick={() => onSectionClick('personal')}>
+        <div className="mb-2 flex items-center gap-2">
+          <h2 className="text-[10px] font-bold tracking-[0.18em] uppercase text-[#111]">Summary</h2>
+          <div className="h-px flex-1 bg-[#E5E7EB]" />
         </div>
-    );
-}
-
-function InputField({ label, value, onChange, placeholder, multiline, style }) {
-    const base = {
-        width: "100%", boxSizing: "border-box",
-        border: "1.5px solid #e2e8f0", borderRadius: 10,
-        padding: "9px 12px", fontSize: 13,
-        fontFamily: "'DM Sans',sans-serif", color: "#1e293b",
-        background: "#fff", outline: "none",
-        transition: "border-color .2s, box-shadow .2s",
-        ...style,
-    };
-    return (
-        <div style={{ marginBottom: 10 }}>
-            {label && <label style={{ display: "block", fontSize: 10, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: "#94a3b8", marginBottom: 5 }}>{label}</label>}
-            {multiline
-                ? <textarea rows={3} value={value} onChange={onChange} placeholder={placeholder} style={{ ...base, resize: "vertical" }} onFocus={e => { e.target.style.borderColor = "#f97316"; e.target.style.boxShadow = "0 0 0 3px rgba(249,115,22,.1)"; }} onBlur={e => { e.target.style.borderColor = "#e2e8f0"; e.target.style.boxShadow = "none"; }} />
-                : <input value={value} onChange={onChange} placeholder={placeholder} style={base} onFocus={e => { e.target.style.borderColor = "#f97316"; e.target.style.boxShadow = "0 0 0 3px rgba(249,115,22,.1)"; }} onBlur={e => { e.target.style.borderColor = "#e2e8f0"; e.target.style.boxShadow = "none"; }} />
-            }
+        <Editable value={data.summary} onChange={(v) => onInline('summary', v)} className="text-[11.5px] leading-[1.65] text-[#4B5563]" placeholder="Summary" />
+      </section>
+    ),
+    experience: (
+      <SectionShell id="experience" title="Experience" {...dragProps}>
+        <div className="space-y-4">
+          {data.experience.map((exp, i) => (
+            <div key={i} className="group/item">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="text-[12px] font-semibold text-[#111]">
+                  {exp.role} <span className="font-normal text-[#6B7280]">· {exp.company}</span>
+                </p>
+                <p className="flex-shrink-0 text-[9.5px] text-[#9CA3AF]">{exp.startDate}{exp.endDate ? ` — ${exp.endDate}` : exp.current ? ' — Present' : ''}</p>
+              </div>
+              <ul className="mt-1 space-y-0.5">
+                {exp.description.split('\n').filter(Boolean).map((line, j) => (
+                  <li key={j} className="flex gap-1.5 text-[11px] leading-[1.6] text-[#4B5563]">
+                    <span className="mt-[6px] h-[3px] w-[3px] flex-shrink-0 rounded-full" style={{ backgroundColor: accent }} />
+                    <Editable
+                      value={line.replace(/^[-•]\s*/, '')}
+                      onChange={(v) => {
+                        const lines = exp.description.split('\n')
+                        lines[j] = v
+                        onInline('experience', lines.join('\n'), i)
+                      }}
+                      className="flex-1"
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-    );
-}
-
-function AddBtn({ onClick, label }) {
-    return (
-        <button type="button" onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 6, padding: "7px 14px", borderRadius: 8, border: "1.5px dashed #f97316", background: "rgba(249,115,22,.05)", color: "#f97316", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "'DM Sans',sans-serif", transition: "background .2s" }}
-            onMouseEnter={e => e.currentTarget.style.background = "rgba(249,115,22,.12)"}
-            onMouseLeave={e => e.currentTarget.style.background = "rgba(249,115,22,.05)"}>
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10M1 6h10" stroke="#f97316" strokeWidth="1.8" strokeLinecap="round" /></svg>
-            {label}
-        </button>
-    );
-}
-
-function RemoveBtn({ onClick }) {
-    return (
-        <button type="button" onClick={onClick} title="Remove" style={{ width: 24, height: 24, border: "none", borderRadius: 6, background: "rgba(239,68,68,.1)", color: "#ef4444", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background .2s", flexShrink: 0 }}
-            onMouseEnter={e => e.currentTarget.style.background = "rgba(239,68,68,.2)"}
-            onMouseLeave={e => e.currentTarget.style.background = "rgba(239,68,68,.1)"}>
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1 1l8 8M9 1L1 9" stroke="#ef4444" strokeWidth="1.6" strokeLinecap="round" /></svg>
-        </button>
-    );
-}
-
-// ─── PREVIEW ─────────────────────────────────────────────────────────────────
-function ResumePreview({ data, accentColor }) {
-    const skills = arrFromCSV(data.skills);
-    const certs = arrFromCSV(data.certifications);
-    const langs = arrFromCSV(data.languages);
-
-    const divider = <div style={{ height: 1, background: "#f1f5f9", margin: "12px 0" }} />;
-
-    const Tag = ({ text }) => (
-        <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: 20, background: `${accentColor}18`, color: accentColor, fontSize: 11, fontWeight: 600, margin: "2px 3px 2px 0", fontFamily: "'DM Sans',sans-serif" }}>{text}</span>
-    );
-
-    return (
-        <div id="resume-preview" style={{ fontFamily: "'DM Sans',sans-serif", background: "#FFFFFF", minHeight: "100%", fontSize: 13, color: "#1e293b", lineHeight: 1.6 }}>
-
-            {/* Header */}
-            <div style={{ background: `linear-gradient(135deg, ${accentColor} 0%, #3b82f6 100%)`, padding: "24px 32px 24px", color: "#fff" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 }}>
-                    <div>
-                        <h1 style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 26, margin: 0, letterSpacing: "-0.01em" }}>
-                            {data.firstName} {data.lastName}
-                        </h1>
-                        <p style={{ margin: "4px 0 0", fontSize: 14, opacity: 0.88, fontWeight: 500 }}>{data.title}</p>
-                    </div>
-                    <div style={{ textAlign: "right", fontSize: 11, opacity: 0.9, lineHeight: 1.8, paddingTop: "10px" }}>
-                        {data.email && <div>✉ {data.email}</div>}
-                        {data.phone && <div>📞 {data.phone}</div>}
-                        {data.location && <div>📍 {data.location}</div>}
-                    </div>
+      </SectionShell>
+    ),
+    projects: (
+      <SectionShell id="projects" title="Projects" {...dragProps}>
+        <div className="space-y-3">
+          {data.projects.map((p, i) => (
+            <div key={i}>
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="text-[12px] font-semibold text-[#111]">{p.name}</p>
+                {p.link && <p className="flex-shrink-0 text-[9.5px] text-[#9CA3AF]">{p.link}</p>}
+              </div>
+              <ul className="mt-1 space-y-0.5">
+                {p.description.split('\n').filter(Boolean).map((line, j) => (
+                  <li key={j} className="flex gap-1.5 text-[11px] leading-[1.6] text-[#4B5563]">
+                    <span className="mt-[6px] h-[3px] w-[3px] flex-shrink-0 rounded-full" style={{ backgroundColor: accent }} />
+                    <span>{line.replace(/^[-•]\s*/, '')}</span>
+                  </li>
+                ))}
+              </ul>
+              {p.tech && (
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {arrFromCSV(p.tech).map((t) => (
+                    <span key={t} className="rounded border border-[#E5E7EB] bg-[#F9FAFB] px-1.5 py-0.5 text-[8.5px] font-medium text-[#6B7280]">{t}</span>
+                  ))}
                 </div>
-                {(data.linkedin || data.github || data.website) && (
-                    <div style={{ marginTop: 10, display: "flex", gap: 16, fontSize: 11, opacity: 0.85 }}>
-                        <a href={`https://${data.linkedin}`} target="_blank"
-                            rel="noopener noreferrer" className="flex  items-center text-[12px]" style={{ textDecorationColor: "#3b7ff5", color: "white", fontSize: "12px" }}>  <FaLinkedinIn style={{ marginRight: "4px" }} /> {data.linkedin}</a>
-                        <a href={`https://${data.github}`} target="_blank"
-                            rel="noopener noreferrer" className="flex  items-center text-[12px]" style={{ textDecorationColor: "#3b7ff5", color: "white", fontSize: "12px" }}> <BsGithub style={{ marginRight: "4px", }} />{data.github}  </a>
-                        <a href={`https://leetcode.com/u/sai4u/`} target="_blank"
-                            rel="noopener noreferrer" className="flex  items-center text-[12px]" style={{ textDecorationColor: "#3b7ff5", color: "white", fontSize: "12px" }}><BsCode style={{ marginRight: "4px" }} />{`leetcode.com/u/sai4u`}</a>
-                        <a href={`https://${data.website}`} target="_blank"
-                            rel="noopener noreferrer" className="flex  items-center text-[12px]" style={{ textDecorationColor: "#3b7ff5", color: "white", fontSize: "12px" }}> <FaGlobe style={{ marginRight: "4px", }} />{data.website}</a>
-                        {/* {data.linkedin && <span>🔗 {data.linkedin}</span>}
-                        {data.github && <span>⌨ {data.github}</span>}
-                        {data.website && <span>🌐 {`leetcode.com/sai4u`}</span>}
-                        {data.website && <span>🌐 {data.website}</span>} */}
-                    </div>
-                )}
+              )}
             </div>
-
-            <div style={{ padding: "20px 32px" }}>
-                {/* Summary */}
-                {data.summary && (
-                    <>
-                        <SectionTitle>Summary</SectionTitle>
-                        <p style={{ color: "#475569", fontSize: 13, margin: 0, lineHeight: 1.7 }}>{data.summary}</p>
-                    </>
-                )}
-
-                {/* Skills */}
-                {skills.length > 0 && (
-                    <>
-                        {divider}
-                        <SectionTitle>Skills</SectionTitle>
-                        <div style={{ display: "flex", flexWrap: "wrap" }}>
-                            {skills.map((s, i) => <Tag key={i} text={s} />)}
-                        </div>
-                    </>
-                )}
-
-                {/* Experience */}
-                {data.experience?.length > 0 && (
-                    <>
-                        {divider}
-                        <SectionTitle>Experience</SectionTitle>
-                        {data.experience.map((exp, i) => (
-                            <div key={i} style={{ marginBottom: 14, paddingLeft: 12, borderLeft: `2.5px solid ${accentColor}30` }}>
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 4 }}>
-                                    <span style={{ fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: 13, color: "#0f172a" }}>{exp.role}</span>
-                                    <span style={{ fontSize: 11, color: "#94a3b8", whiteSpace: "nowrap" }}>{exp.startDate}{exp.endDate ? ` – ${exp.endDate}` : exp.current ? " – Present" : ""}</span>
-                                </div>
-                                <div style={{ fontSize: 12, color: accentColor, fontWeight: 600, marginBottom: 3 }}>{exp.company}</div>
-                                {exp.description && <p style={{ margin: 0, color: "#475569", fontSize: 12, lineHeight: 1.6 }}>{exp.description}</p>}
-                            </div>
-                        ))}
-                    </>
-                )}
-
-                {/* Education */}
-                {data.education?.length > 0 && (
-                    <>
-                        {divider}
-                        <SectionTitle>Education</SectionTitle>
-                        {data.education.map((edu, i) => (
-                            <div key={i} style={{ marginBottom: 10, paddingLeft: 12, borderLeft: `2.5px solid #3b82f630` }}>
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 4 }}>
-                                    <span style={{ fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: 13, color: "#0f172a" }}>{edu.degree} {edu.field && `– ${edu.field}`}</span>
-                                    <span style={{ fontSize: 11, color: "#94a3b8" }}>{edu.startYear}{edu.endYear ? ` – ${edu.endYear}` : ""}</span>
-                                </div>
-                                <div style={{ fontSize: 12, color: "#3b82f6", fontWeight: 600 }}>{edu.institution}</div>
-                                {edu.grade && <div style={{ fontSize: 11, color: "#94a3b8" }}>Grade: {edu.grade}</div>}
-                            </div>
-                        ))}
-                    </>
-                )}
-
-                {/* Projects */}
-                {data.projects?.length > 0 && (
-                    <>
-                        {divider}
-                        <SectionTitle>Projects</SectionTitle>
-                        {data.projects.map((p, i) => (
-                            <div key={i} style={{ marginBottom: 12, paddingLeft: 12, borderLeft: `2.5px solid ${accentColor}30` }}>
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 4 }}>
-                                    <span style={{ fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: 13, color: "#0f172a" }}>{p.name}</span>
-                                    {p.link && <a href={`https://${p.link}`} target="_blank"
-                                        rel="noopener noreferrer"><span style={{ fontSize: 11, color: "#3b82f6" }}>{p.link}</span></a>}
-                                </div>
-                                {/* {p.description && <p style={{ margin: "2px 0 4px", color: "#475569", fontSize: 12, lineHeight: 1.6 }}>{p.description}</p>} */}
-                                <ul style={{ margin: "2px 0 4px", color: "#475569", fontSize: 12, lineHeight: 1.6 }}>
-                                    {p.description.split("\n").map((line, idx) => (
-                                        line.trim() && <li key={idx}>{line}</li>
-                                    ))}
-                                </ul>
-                                {p.tech && (
-                                    <div style={{ display: "flex", flexWrap: "wrap" }}>
-                                        {arrFromCSV(p.tech).map((t, j) => (
-                                            <span key={j} style={{ fontSize: 10, padding: "1px 7px", borderRadius: 4, background: "#f1f5f9", color: "#64748b", marginRight: 4, marginBottom: 2, fontWeight: 600 }}>{t}</span>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        ))}
-                    </>
-                )}
-
-                {/* Certs + Languages */}
-                {(certs.length > 0 || langs.length > 0) && (
-                    <>
-                        {divider}
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-                            {certs.length > 0 && (
-                                <div>
-                                    <SectionTitle>Certifications</SectionTitle>
-                                    {certs.map((c, i) => (
-                                        <div key={i} style={{ fontSize: 12, color: "#475569", padding: "2px 0", display: "flex", alignItems: "center", gap: 6 }}>
-                                            <span style={{ color: accentColor, fontSize: 10 }}>●</span>{c}
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                            {langs.length > 0 && (
-                                <div>
-                                    <SectionTitle>Languages</SectionTitle>
-                                    {langs.map((l, i) => (
-                                        <div key={i} style={{ fontSize: 12, color: "#475569", padding: "2px 0", display: "flex", alignItems: "center", gap: 6 }}>
-                                            <span style={{ color: "#3b82f6", fontSize: 10 }}>●</span>{l}
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    </>
-                )}
+          ))}
+        </div>
+      </SectionShell>
+    ),
+    education: (
+      <SectionShell id="education" title="Education" {...dragProps}>
+        <div className="space-y-2">
+          {data.education.map((edu, i) => (
+            <div key={i} className="flex items-baseline justify-between gap-2">
+              <div>
+                <p className="text-[12px] font-semibold text-[#111]">{edu.degree} {edu.field && `in ${edu.field}`}</p>
+                <p className="text-[10.5px] text-[#6B7280]">{edu.institution}{edu.grade && ` · ${edu.grade}`}</p>
+              </div>
+              <p className="flex-shrink-0 text-[9.5px] text-[#9CA3AF]">{edu.startYear}{edu.endYear ? ` — ${edu.endYear}` : ''}</p>
             </div>
-        </div >
-    );
+          ))}
+        </div>
+      </SectionShell>
+    ),
+    skills: (
+      <SectionShell id="skills" title="Skills & Certifications" {...dragProps}>
+        <div className="flex flex-wrap gap-1.5">
+          {arrFromCSV(data.skills).map((s) => (
+            <span key={s} className="rounded-full px-2 py-0.5 text-[9.5px] font-medium" style={{ backgroundColor: `${accent}14`, color: accent }}>{s}</span>
+          ))}
+        </div>
+        {data.certifications && (
+          <div className="mt-2 space-y-0.5">
+            {arrFromCSV(data.certifications).map((c) => (
+              <p key={c} className="flex items-center gap-1.5 text-[10.5px] text-[#4B5563]">
+                <span className="text-[8px]" style={{ color: accent }}>●</span>{c}
+              </p>
+            ))}
+          </div>
+        )}
+      </SectionShell>
+    ),
+  }
+
+  return (
+    <div id="resume-preview" className="resume-paper bg-white text-[#111]" style={{ fontFamily: "'Outfit', ui-sans-serif, sans-serif", width: 720 }}>
+      {/* Header */}
+      <div className="px-9 pb-5 pt-8 text-white" style={{ background: `linear-gradient(135deg, ${accent} 0%, #312E81 100%)` }}>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-[27px] font-semibold leading-tight tracking-[-0.02em]">{data.firstName} {data.lastName}</h1>
+            <p className="mt-0.5 text-[12.5px] font-medium text-white/80">{data.title}</p>
+          </div>
+          <div className="space-y-0.5 text-right text-[9.5px] leading-relaxed text-white/85">
+            <p className="inline-flex items-center gap-1"><Mail size={9} /> {data.email}</p>
+            <p className="inline-flex items-center gap-1"><Phone size={9} /> {data.phone}</p>
+            <p className="inline-flex items-center gap-1"><MapPin size={9} /> {data.location}</p>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-4 text-[9.5px] text-white/75">
+          {data.linkedin && <span className="inline-flex items-center gap-1"><Linkedin size={9} /> {data.linkedin}</span>}
+          {data.github && <span className="inline-flex items-center gap-1"><Github size={9} /> {data.github}</span>}
+          {data.website && <span className="inline-flex items-center gap-1"><Globe size={9} /> {data.website}</span>}
+        </div>
+      </div>
+
+      <div className="space-y-4 px-9 py-5 pl-[52px]">
+        {order.map((id) => sections[id])}
+        {!order.includes('summary') && sections.summary}
+      </div>
+    </div>
+  )
 }
-const STORAGE_KEY = "resume-data";
 
-// ─── MAIN COMPONENT ──────────────────────────────────────────────────────────
+/* ── AI scoring helpers ─────────────────────────────────────── */
+function resumeText(data) {
+  const parts = [
+    data.firstName, data.lastName, data.title, data.summary, data.skills,
+    data.certifications, data.languages,
+    ...data.experience.flatMap((e) => [e.company, e.role, e.description]),
+    ...data.education.flatMap((e) => [e.institution, e.degree, e.field]),
+    ...data.projects.flatMap((p) => [p.name, p.description, p.tech]),
+  ]
+  return parts.join(' ').toLowerCase()
+}
+
+function computeATS(data) {
+  const text = resumeText(data)
+  const words = text.split(/\s+/).filter(Boolean).length
+  const actionHits = ACTION_VERBS.filter((v) => text.includes(v.toLowerCase())).length
+  const quantified = (data.experience.flatMap((e) => e.description.split('\n')).join(' ').match(/\d+%|\d+\+|\$\d+|\b\d{2,}\b/g) || []).length
+  const skills = data.skills.split(',').filter(Boolean).length
+  const hasContact = !!(data.email && data.phone && data.location)
+  let score = 42
+  if (hasContact) score += 8
+  score += Math.min(skills * 2, 12)
+  score += Math.min(actionHits * 3, 15)
+  score += Math.min(quantified * 4, 12)
+  score += data.summary.length > 80 ? 6 : 2
+  score += data.experience.length >= 2 ? 5 : 2
+  if (words > 260 && words < 720) score += 4
+  score = Math.max(35, Math.min(98, Math.round(score)))
+  return {
+    score,
+    breakdown: [
+      { label: 'Contact & links', val: hasContact ? 100 : 60 },
+      { label: 'Keyword strength', val: Math.min(60 + skills * 3, 98) },
+      { label: 'Action & impact', val: Math.min(45 + actionHits * 5 + quantified * 6, 98) },
+      { label: 'Readability', val: data.summary.length > 80 ? 92 : 76 },
+    ],
+    quantified,
+    actionHits,
+  }
+}
+
+function extractKeywords(jd) {
+  const words = jd.toLowerCase().replace(/[^a-z0-9+#.\s-]/g, ' ').split(/\s+/)
+  const freq = {}
+  for (const w of words) {
+    if (w.length < 4 || STOP_WORDS.has(w)) continue
+    freq[w] = (freq[w] || 0) + 1
+  }
+  return Object.entries(freq).sort((a, b) => b[1] - a[1]).map(([w]) => w)
+}
+
+function computeMatch(data, jd) {
+  const text = resumeText(data)
+  const keywords = extractKeywords(jd)
+  const unique = [...new Set(keywords)].slice(0, 24)
+  const matched = unique.filter((k) => text.includes(k))
+  const missing = unique.filter((k) => !text.includes(k))
+  const pct = unique.length ? Math.round((matched.length / unique.length) * 100) : 0
+  return { pct: Math.min(98, pct || 0), matched, missing }
+}
+
+/* ── Main component ─────────────────────────────────────────── */
 export default function ResumeBuilder() {
-    const [data, setData] = useState(() => {
-        try {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            return saved ? JSON.parse(saved) : INIT;
-        } catch (err) {
-            console.error("Failed to parse resume data", err);
-            return INIT;
-        }
-    });
-    const [accentColor, setAccentColor] = useState("#f97316");
-    const [activeTab, setActiveTab] = useState("personal");
-    const [downloading, setDownloading] = useState(false);
-    const previewRef = useRef(null);
+  const navigate = useNavigate()
+  const [data, setData] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY)
+      return saved ? JSON.parse(saved) : INIT
+    } catch { return INIT }
+  })
+  const [accent, setAccent] = useState(ACCENTS[0].value)
+  const [activeTab, setActiveTab] = useState('personal')
+  const [panelTab, setPanelTab] = useState('ats')
+  const [downloading, setDownloading] = useState(false)
+  const [jobDescription, setJobDescription] = useState(SAMPLE_JD)
+  const [analyzed, setAnalyzed] = useState(false)
+  const [analyzing, setAnalyzing] = useState(false)
+  const [aiLoading, setAiLoading] = useState('')
+  const [sectionOrder, setSectionOrder] = useState(['summary', 'experience', 'projects', 'education', 'skills'])
+  const [mobilePanel, setMobilePanel] = useState(false)
 
-    const set = (field) => (e) =>
-        setData((prev) => ({ ...prev, [field]: e.target.value }));
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+  }, [data])
 
-    useEffect(() => {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    }, [data]);
+  const ats = useMemo(() => computeATS(data), [data])
+  const match = useMemo(() => computeMatch(data, jobDescription), [data, jobDescription])
 
-    useEffect(() => {
-        const resumeData = JSON.stringify(data);
-        localStorage.setItem("resume-data", resumeData)
-    }, [data])
+  const set = (field) => (e) => setData((p) => ({ ...p, [field]: e.target.value }))
 
-    // Experience helpers
-    const addExp = () => setData(p => ({ ...p, experience: [...p.experience, { company: "", role: "", startDate: "", endDate: "", current: false, description: "" }] }));
-    const updExp = (i, f) => (e) => setData(p => { const a = [...p.experience]; a[i] = { ...a[i], [f]: e.target.value }; return { ...p, experience: a }; });
-    const remExp = (i) => setData(p => ({ ...p, experience: p.experience.filter((_, idx) => idx !== i) }));
+  const setInline = (field, value, idx) => {
+    setData((p) => {
+      if (field === 'experience') {
+        const arr = [...p.experience]
+        arr[idx] = { ...arr[idx], description: value }
+        return { ...p, experience: arr }
+      }
+      return { ...p, [field]: value }
+    })
+  }
 
-    // Education helpers
-    const addEdu = () => setData(p => ({ ...p, education: [...p.education, { institution: "", degree: "", field: "", startYear: "", endYear: "", grade: "" }] }));
-    const updEdu = (i, f) => (e) => setData(p => { const a = [...p.education]; a[i] = { ...a[i], [f]: e.target.value }; return { ...p, education: a }; });
-    const remEdu = (i) => setData(p => ({ ...p, education: p.education.filter((_, idx) => idx !== i) }));
+  const addExp = () => setData((p) => ({ ...p, experience: [...p.experience, { company: '', role: '', startDate: '', endDate: '', current: false, description: '' }] }))
+  const updExp = (i, f) => (e) => setData((p) => { const a = [...p.experience]; a[i] = { ...a[i], [f]: e.target.value }; return { ...p, experience: a } })
+  const remExp = (i) => setData((p) => ({ ...p, experience: p.experience.filter((_, idx) => idx !== i) }))
 
-    // Project helpers
-    const addProj = () => setData(p => ({ ...p, projects: [...p.projects, { name: "", description: "", tech: "", link: "" }] }));
-    const updProj = (i, f) => (e) => setData(p => { const a = [...p.projects]; a[i] = { ...a[i], [f]: e.target.value }; return { ...p, projects: a }; });
-    const remProj = (i) => setData(p => ({ ...p, projects: p.projects.filter((_, idx) => idx !== i) }));
+  const addEdu = () => setData((p) => ({ ...p, education: [...p.education, { institution: '', degree: '', field: '', startYear: '', endYear: '', grade: '' }] }))
+  const updEdu = (i, f) => (e) => setData((p) => { const a = [...p.education]; a[i] = { ...a[i], [f]: e.target.value }; return { ...p, education: a } })
+  const remEdu = (i) => setData((p) => ({ ...p, education: p.education.filter((_, idx) => idx !== i) }))
 
-    // PDF download via print
-    const downloadPDF = () => {
-        setDownloading(true);
-        const preview = document.getElementById("resume-preview");
-        if (!preview) { setDownloading(false); return; }
+  const addProj = () => setData((p) => ({ ...p, projects: [...p.projects, { name: '', description: '', tech: '', link: '' }] }))
+  const updProj = (i, f) => (e) => setData((p) => { const a = [...p.projects]; a[i] = { ...a[i], [f]: e.target.value }; return { ...p, projects: a } })
+  const remProj = (i) => setData((p) => ({ ...p, projects: p.projects.filter((_, idx) => idx !== i) }))
 
-        const printWindow = window.open("", "_blank");
-        const fonts = `<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">`;
-        printWindow.document.write(`
-                <html>
-                    <head>
-                        <title>${data.firstName} ${data.lastName} - Resume</title>
-                        ${fonts}
-                        <style>
-                            * {margin: 0; padding: 0; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-                            body {font - family: 'DM Sans', sans-serif; background: #fff; }
-                            @page {margin: 0; size: A4; }
-                            @media print {body {-webkit - print - color - adjust: exact; } }
-                        </style>
-                    </head>
-                    <body>${preview.innerHTML}</body>
-                </html>
-                `);
-        printWindow.document.close();
-        setTimeout(() => {
-            printWindow.print();
-            printWindow.close();
-            setDownloading(false);
-        }, 800);
-    };
+  const reorder = (from, to) => {
+    setSectionOrder((prev) => {
+      const arr = [...prev]
+      const fi = arr.indexOf(from)
+      const ti = arr.indexOf(to)
+      if (fi === -1 || ti === -1) return prev
+      arr.splice(fi, 1)
+      arr.splice(ti, 0, from)
+      return arr
+    })
+  }
 
-    const TABS = ["personal", "experience", "education", "projects", "skills"];
+  const analyze = () => {
+    setAnalyzing(true)
+    setTimeout(() => { setAnalyzing(false); setAnalyzed(true) }, 900)
+  }
 
-    const tabStyle = (t) => ({
-        padding: "8px 14px",
-        borderRadius: 8,
-        border: "none",
-        fontFamily: "'Syne',sans-serif",
-        fontSize: 11,
-        fontWeight: 700,
-        letterSpacing: "0.08em",
-        textTransform: "uppercase",
-        cursor: "pointer",
-        transition: "all .2s",
-        background: activeTab === t ? accentColor : "transparent",
-        color: activeTab === t ? "#fff" : "#94a3b8",
-        boxShadow: activeTab === t ? `0 4px 12px ${accentColor}40` : "none",
-    });
+  const tailor = () => {
+    const missing = match.missing.slice(0, 8)
+    if (!missing.length) return
+    setData((p) => ({ ...p, skills: `${p.skills}, ${missing.map((m) => m.charAt(0).toUpperCase() + m.slice(1)).join(', ')}` }))
+    setAnalyzed(true)
+  }
 
-    return (
-        <>
-            <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
-        .resume-root { font-family: 'DM Sans', sans-serif; }
-        .left-scroll::-webkit-scrollbar { width: 4px; }
-        .left-scroll::-webkit-scrollbar-thumb { background: #fed7aa; border-radius: 4px; }
-        .preview-scroll::-webkit-scrollbar { width: 4px; }
-        .preview-scroll::-webkit-scrollbar-thumb { background: #bfdbfe; border-radius: 4px; }
-        .tab-bar::-webkit-scrollbar { display: none; }
-        input::placeholder, textarea::placeholder { color: #cbd5e1; }
-        .exp-card { background: #fff; border: 1.5px solid #f1f5f9; border-radius: 14px; padding: 14px; margin-bottom: 12px; transition: box-shadow .2s; }
-        .exp-card:hover { box-shadow: 0 4px 16px rgba(249,115,22,.08); }
-      `}</style>
+  const aiActions = {
+    summary: () => {
+      setAiLoading('summary')
+      setTimeout(() => {
+        setData((p) => ({
+          ...p,
+          summary: `${p.title} with a track record of shipping high-impact products. Combines systems thinking with hands-on craft to lead cross-functional teams from discovery to launch. Known for turning ambiguous problems into clear, measurable outcomes.`,
+        }))
+        setAiLoading('')
+      }, 1100)
+    },
+    experience: () => {
+      setAiLoading('experience')
+      setTimeout(() => {
+        setData((p) => ({
+          ...p,
+          experience: p.experience.map((exp, i) => ({
+            ...exp,
+            description: exp.description
+              .split('\n')
+              .filter(Boolean)
+              .map((line, j) => {
+                const clean = line.replace(/^[-•]\s*/, '').replace(/[.!?]+$/, '')
+                return `${ACTION_VERBS[(i + j) % ACTION_VERBS.length]} ${clean.charAt(0).toLowerCase() + clean.slice(1)}, driving measurable business impact.`
+              })
+              .join('\n'),
+          })),
+        }))
+        setAiLoading('')
+      }, 1300)
+    },
+    keywords: () => {
+      setAiLoading('keywords')
+      setTimeout(() => {
+        const picks = ['stakeholder management', 'accessibility', 'data-informed design', 'design systems', 'prototyping']
+        setData((p) => ({ ...p, skills: `${p.skills}, ${picks.map((m) => m.charAt(0).toUpperCase() + m.slice(1)).join(', ')}` }))
+        setAiLoading('')
+      }, 800)
+    },
+  }
 
-            <div className="resume-root" style={{ minHeight: "100vh", background: "linear-gradient(135deg, #fff7ed 0%, #eff6ff 60%, #f8fafc 100%)", display: "flex", flexDirection: "column", marginTop: "60px" }}>
+  const downloadPDF = () => {
+    setDownloading(true)
+    const preview = document.getElementById('resume-preview')
+    if (!preview) { setDownloading(false); return }
+    const printWindow = window.open('', '_blank')
+    const fonts = `<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">`
+    printWindow.document.write(`
+      <html><head><title>${data.firstName} ${data.lastName} - Resume</title>${fonts}
+      <style>*{margin:0;padding:0;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      body{font-family:'Outfit',sans-serif;background:#fff;}@page{margin:0;size:A4;}
+      @media print{body{-webkit-print-color-adjust:exact;}}</style></head>
+      <body>${preview.outerHTML}</body></html>`)
+    printWindow.document.close()
+    setTimeout(() => {
+      printWindow.print()
+      printWindow.close()
+      setDownloading(false)
+    }, 700)
+  }
 
-                {/* ── Top Bar ── */}
-                <div style={{ background: "#fff", borderBottom: "1px solid #f1f5f9", padding: "14px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", boxShadow: "0 1px 12px rgba(0,0,0,.05)", position: "sticky", top: 0, zIndex: 20 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <div style={{ width: 32, height: 32, borderRadius: 8, background: `linear-gradient(135deg, ${accentColor}, #3b82f6)`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="1" width="12" height="14" rx="2" stroke="white" strokeWidth="1.5" /><path d="M5 5h6M5 8h6M5 11h4" stroke="white" strokeWidth="1.3" strokeLinecap="round" /></svg>
-                        </div>
-                        <span style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 16, color: "#0f172a" }}>Resume<span style={{ color: accentColor }}>Builder</span></span>
-                    </div>
+  const panel = (
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] overflow-hidden">
+        <div className="flex items-center gap-1 border-b border-white/[0.07] p-1.5">
+          {[
+            { id: 'ats', label: 'ATS', icon: Gauge },
+            { id: 'match', label: 'Job match', icon: Target },
+            { id: 'write', label: 'Write', icon: Wand2 },
+          ].map((t) => {
+            const Icon = t.icon
+            return (
+              <button
+                key={t.id}
+                onClick={() => setPanelTab(t.id)}
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-semibold transition-colors ${panelTab === t.id ? 'bg-white/[0.08] text-white' : 'text-silver hover:text-white'}`}
+              >
+                <Icon size={12} /> {t.label}
+              </button>
+            )
+          })}
+        </div>
 
-                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                        {/* Accent color picker */}
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <span style={{ fontSize: 11, color: "#94a3b8", fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase" }}>Accent</span>
-                            {["#f97316", "#3b82f6", "#8b5cf6", "#ef4444", "#10b981"].map(c => (
-                                <button key={c} onClick={() => setAccentColor(c)} style={{ width: 20, height: 20, borderRadius: "50%", background: c, border: accentColor === c ? `2.5px solid #0f172a` : "2px solid transparent", cursor: "pointer", outline: "none", transition: "transform .15s", transform: accentColor === c ? "scale(1.2)" : "scale(1)" }} />
-                            ))}
-                            <input type="color" value={accentColor} onChange={e => setAccentColor(e.target.value)} style={{ width: 24, height: 24, border: "none", borderRadius: "50%", cursor: "pointer", padding: 0, background: "none" }} title="Custom color" />
-                        </div>
-
-                        <button onClick={downloadPDF} disabled={downloading} style={{ display: "flex", alignItems: "center", gap: 7, padding: "9px 18px", borderRadius: 10, border: "none", background: `linear-gradient(135deg, ${accentColor}, #3b82f6)`, color: "#fff", fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: 12, letterSpacing: "0.06em", cursor: downloading ? "not-allowed" : "pointer", opacity: downloading ? 0.7 : 1, boxShadow: `0 4px 16px ${accentColor}40`, transition: "all .2s" }}>
-                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v8M4 6l3 3 3-3M2 11h10" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                            {downloading ? "Opening..." : "Download PDF"}
-                        </button>
-                    </div>
+        <div className="p-5">
+          {panelTab === 'ats' && (
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="text-[13px] font-semibold text-white">Resume score</p>
+                  <p className="text-[10.5px] text-silver mt-0.5">Updated in real time</p>
                 </div>
-
-                {/* ── Body ── */}
-                <div style={{ display: "grid", gridTemplateColumns: "600px 1fr", flex: 1, gap: 0, minHeight: "calc(100vh - 65px)" }}>
-
-                    {/* ═══ LEFT PANEL ═══ */}
-                    {/* <div style={{ background: "#fff", borderRight: "1px solid #f1f5f9", display: "flex", flexDirection: "column", boxShadow: "2px 0 16px rgba(0,0,0,.04)" }}> */}
-                    <div style={{ background: "#fff", borderRight: "1px solid #f1f5f9", display: "flex", flexDirection: "column", boxShadow: "2px 0 16px rgba(0,0,0,.04)", marginLeft: "20px", marginTop: "10px" }}>
-
-                        {/* Tab bar */}
-                        <div className="tab-bar" style={{ display: "flex", gap: 4, padding: "12px 16px", background: "#fafafa", borderBottom: "1px solid #f1f5f9", overflowX: "auto" }}>
-                            {TABS.map(t => (
-                                <button key={t} style={tabStyle(t)} onClick={() => setActiveTab(t)}>{t}</button>
-                            ))}
-                        </div>
-
-                        {/* Form area */}
-                        <div className="left-scroll" style={{ flex: 1, overflowY: "auto", padding: "20px 20px 32px" }}>
-
-                            {/* ── PERSONAL ── */}
-                            {activeTab === "personal" && (
-                                <>
-                                    <SectionTitle>Personal Info</SectionTitle>
-                                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 10px" }}>
-                                        <InputField label="First Name" value={data.firstName} onChange={set("firstName")} placeholder="Alex" />
-                                        <InputField label="Last Name" value={data.lastName} onChange={set("lastName")} placeholder="Morgan" />
-                                    </div>
-                                    <InputField label="Professional Title" value={data.title} onChange={set("title")} placeholder="Full-Stack Developer" />
-                                    <InputField label="Email" value={data.email} onChange={set("email")} placeholder="alex@example.com" />
-                                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 10px" }}>
-                                        <InputField label="Phone" value={data.phone} onChange={set("phone")} placeholder="+91 98765 43210" />
-                                        <InputField label="Location" value={data.location} onChange={set("location")} placeholder="Hyderabad, India" />
-                                    </div>
-                                    <InputField label="LinkedIn" value={data.linkedin} onChange={set("linkedin")} placeholder="linkedin.com/in/username" />
-                                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 10px" }}>
-                                        <InputField label="GitHub" value={data.github} onChange={set("github")} placeholder="github.com/username" />
-                                        <InputField label="Website" value={data.website} onChange={set("website")} placeholder="yoursite.dev" />
-                                    </div>
-                                    <SectionTitle>Summary</SectionTitle>
-                                    <InputField value={data.summary} onChange={set("summary")} placeholder="Write a short professional summary..." multiline />
-                                </>
-                            )}
-
-                            {/* ── EXPERIENCE ── */}
-                            {activeTab === "experience" && (
-                                <>
-                                    <SectionTitle>Work Experience</SectionTitle>
-                                    {data.experience.map((exp, i) => (
-                                        <div key={i} className="exp-card">
-                                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                                                <span style={{ fontSize: 11, fontWeight: 700, color: accentColor, textTransform: "uppercase", letterSpacing: "0.08em" }}>#{i + 1}</span>
-                                                <RemoveBtn onClick={() => remExp(i)} />
-                                            </div>
-                                            <InputField label="Company" value={exp.company} onChange={updExp(i, "company")} placeholder="TechCorp Solutions" />
-                                            <InputField label="Role / Title" value={exp.role} onChange={updExp(i, "role")} placeholder="Senior Developer" />
-                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 10px" }}>
-                                                <InputField label="Start Date" value={exp.startDate} onChange={updExp(i, "startDate")} placeholder="Jan 2022" />
-                                                <InputField label="End Date" value={exp.endDate} onChange={updExp(i, "endDate")} placeholder="Dec 2023 / Present" />
-                                            </div>
-                                            <InputField label="Description" value={exp.description} onChange={updExp(i, "description")} placeholder="Describe your role and achievements..." multiline />
-                                        </div>
-                                    ))}
-                                    <AddBtn onClick={addExp} label="Add Experience" />
-                                </>
-                            )}
-
-                            {/* ── EDUCATION ── */}
-                            {activeTab === "education" && (
-                                <>
-                                    <SectionTitle>Education</SectionTitle>
-                                    {data.education.map((edu, i) => (
-                                        <div key={i} className="exp-card">
-                                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                                                <span style={{ fontSize: 11, fontWeight: 700, color: "#3b82f6", textTransform: "uppercase", letterSpacing: "0.08em" }}>#{i + 1}</span>
-                                                <RemoveBtn onClick={() => remEdu(i)} />
-                                            </div>
-                                            <InputField label="Institution" value={edu.institution} onChange={updEdu(i, "institution")} placeholder="JNTU Hyderabad" />
-                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 10px" }}>
-                                                <InputField label="Degree" value={edu.degree} onChange={updEdu(i, "degree")} placeholder="B.Tech" />
-                                                <InputField label="Field of Study" value={edu.field} onChange={updEdu(i, "field")} placeholder="Computer Science" />
-                                            </div>
-                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0 10px" }}>
-                                                <InputField label="Start Year" value={edu.startYear} onChange={updEdu(i, "startYear")} placeholder="2016" />
-                                                <InputField label="End Year" value={edu.endYear} onChange={updEdu(i, "endYear")} placeholder="2020" />
-                                                <InputField label="Grade / GPA" value={edu.grade} onChange={updEdu(i, "grade")} placeholder="8.4 CGPA" />
-                                            </div>
-                                        </div>
-                                    ))}
-                                    <AddBtn onClick={addEdu} label="Add Education" />
-                                </>
-                            )}
-
-                            {/* ── PROJECTS ── */}
-                            {activeTab === "projects" && (
-                                <>
-                                    <SectionTitle>Projects</SectionTitle>
-                                    {data.projects.map((p, i) => (
-                                        <div key={i} className="exp-card">
-                                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                                                <span style={{ fontSize: 11, fontWeight: 700, color: accentColor, textTransform: "uppercase", letterSpacing: "0.08em" }}>#{i + 1}</span>
-                                                <RemoveBtn onClick={() => remProj(i)} />
-                                            </div>
-                                            <InputField label="Project Name" value={p.name} onChange={updProj(i, "name")} placeholder="Accio Connect" />
-                                            <InputField label="Description" value={p.description} onChange={updProj(i, "description")} placeholder="What does it do?" multiline />
-                                            <InputField label="Tech Stack (comma-separated)" value={p.tech} onChange={updProj(i, "tech")} placeholder="React, Node.js, MongoDB" />
-                                            <InputField label="Link / GitHub URL" value={p.link} onChange={updProj(i, "link")} placeholder="github.com/username/repo" />
-                                        </div>
-                                    ))}
-                                    <AddBtn onClick={addProj} label="Add Project" />
-                                </>
-                            )}
-
-                            {/* ── SKILLS ── */}
-                            {activeTab === "skills" && (
-                                <>
-                                    <SectionTitle>Skills</SectionTitle>
-                                    <InputField label="Skills (comma-separated)" value={data.skills} onChange={set("skills")} placeholder="React, Node.js, TypeScript, AWS..." multiline />
-
-                                    <SectionTitle>Certifications</SectionTitle>
-                                    <InputField label="Certifications (comma-separated)" value={data.certifications} onChange={set("certifications")} placeholder="AWS Certified Developer, GCP Associate..." multiline />
-
-                                    <SectionTitle>Languages</SectionTitle>
-                                    <InputField label="Languages (comma-separated)" value={data.languages} onChange={set("languages")} placeholder="English, Hindi, Telugu..." />
-                                </>
-                            )}
-                        </div>
+                <Chip tone={ats.score >= 85 ? 'green' : ats.score >= 70 ? 'violet' : 'amber'}>
+                  {ats.score >= 85 ? 'Excellent' : ats.score >= 70 ? 'Good' : 'Improve'}
+                </Chip>
+              </div>
+              <div className="flex justify-center py-2">
+                <ScoreRing value={ats.score} size={124} stroke={8} color={ats.score >= 85 ? '#34D399' : '#8B5CF6'}>
+                  <div className="text-center">
+                    <span className="block text-[30px] font-semibold leading-none text-white">{ats.score}</span>
+                    <span className="text-[9px] uppercase tracking-[0.15em] text-silver-2">/ 100</span>
+                  </div>
+                </ScoreRing>
+              </div>
+              <div className="mt-5 space-y-3">
+                {ats.breakdown.map((b) => (
+                  <div key={b.label}>
+                    <div className="flex items-center justify-between text-[10.5px] mb-1.5">
+                      <span className="text-silver">{b.label}</span>
+                      <span className="text-white font-medium">{Math.round(b.val)}%</span>
                     </div>
-
-                    {/* ═══ RIGHT: PREVIEW ═══ */}
-                    <div className="preview-scroll" style={{ overflowY: "auto", background: "#f1f5f9", padding: "28px 32px" }}>
-                        {/* Paper shadow */}
-                        <div style={{ maxWidth: 720, margin: "0 auto", background: "#fff", borderRadius: 4, boxShadow: "0 4px 6px rgba(0,0,0,.05), 0 20px 60px rgba(0,0,0,.12)", overflow: "hidden" }} ref={previewRef}>
-                            <ResumePreview data={data} accentColor={accentColor} />
-                        </div>
-
-                        {/* Footer hint */}
-                        <p style={{ textAlign: "center", marginTop: 20, fontSize: 12, color: "#94a3b8", fontFamily: "'DM Sans',sans-serif" }}>
-                            Live preview · Accio Job · Click <strong>Download PDF</strong> to export
-                        </p>
+                    <div className="h-1 rounded-full bg-white/10">
+                      <div className="h-full rounded-full bg-gradient-to-r from-violet to-violet-2 transition-all duration-700" style={{ width: `${Math.min(b.val, 100)}%` }} />
                     </div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-5 rounded-xl border border-violet/20 bg-violet/[0.07] p-3.5">
+                <div className="flex items-center gap-1.5 mb-1.5">
+                  <Sparkles size={12} className="text-violet-2" />
+                  <p className="text-[11px] font-semibold text-white">Top fix</p>
                 </div>
+                <p className="text-[11px] leading-relaxed text-[#D4D4D8]">
+                  {ats.quantified < 3 ? 'Add measurable outcomes to at least 3 bullets to boost impact.' : 'Strong resume. Tailor keywords to each role before applying.'}
+                </p>
+              </div>
             </div>
-        </>
-    );
+          )}
+
+          {panelTab === 'match' && (
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-[13px] font-semibold text-white">Job description</p>
+                <button onClick={() => { setJobDescription(SAMPLE_JD); setAnalyzed(false) }} className="text-[10px] font-medium text-violet-2 hover:text-white transition-colors">Use sample</button>
+              </div>
+              <textarea
+                value={jobDescription}
+                onChange={(e) => { setJobDescription(e.target.value); setAnalyzed(false) }}
+                rows={4}
+                className="input-dark resize-y text-[12px]"
+                placeholder="Paste a job description…"
+              />
+              <button onClick={analyze} disabled={analyzing || !jobDescription.trim()} className="mt-3 w-full btn-violet justify-center !py-2.5 !text-[12px] disabled:opacity-50">
+                {analyzing ? <><Loader2 size={13} className="animate-spin" /> Analyzing…</> : <><Target size={13} /> Analyze match</>}
+              </button>
+
+              {analyzed && (
+                <div className="mt-4">
+                  <div className="flex items-center gap-4 rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
+                    <ScoreRing value={match.pct} size={64} stroke={6} color={match.pct >= 75 ? '#34D399' : '#FBBF24'}>
+                      <span className="text-[14px] font-semibold text-white">{match.pct}%</span>
+                    </ScoreRing>
+                    <div>
+                      <p className="text-[12px] font-semibold text-white">{match.pct >= 75 ? 'Strong match' : 'Room to improve'}</p>
+                      <p className="text-[10.5px] text-silver mt-0.5">{match.matched.length} of {match.matched.length + match.missing.length} keywords matched</p>
+                    </div>
+                  </div>
+
+                  {match.missing.length > 0 && (
+                    <>
+                      <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-silver-2 mb-2">Missing keywords</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {match.missing.slice(0, 8).map((k) => (
+                          <span key={k} className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[9.5px] font-medium text-amber-400">+ {k}</span>
+                        ))}
+                      </div>
+                      <button onClick={tailor} className="mt-3 w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-violet/30 bg-violet/10 py-2 text-[11px] font-semibold text-violet-2 hover:bg-violet/20 transition-colors">
+                        <Zap size={12} /> Add keywords to resume
+                      </button>
+                    </>
+                  )}
+
+                  {match.matched.length > 0 && (
+                    <>
+                      <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-silver-2 mb-2">Matched</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {match.matched.slice(0, 8).map((k) => (
+                          <span key={k} className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[9.5px] font-medium text-emerald-400"><CheckCircle2 size={9} /> {k}</span>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {panelTab === 'write' && (
+            <div>
+              <p className="text-[13px] font-semibold text-white">AI writing assistant</p>
+              <p className="text-[10.5px] text-silver mt-0.5 mb-4">Rewrite and sharpen sections in one click.</p>
+              <div className="space-y-2.5">
+                {[
+                  { id: 'summary', title: 'Rewrite my summary', desc: 'Punchier, more confident tone.', icon: Sparkles },
+                  { id: 'experience', title: 'Sharpen experience bullets', desc: 'Lead with action verbs and impact.', icon: Wand2 },
+                  { id: 'keywords', title: 'Suggest missing keywords', desc: 'Align with your target roles.', icon: Target },
+                ].map((a) => {
+                  const Icon = a.icon
+                  return (
+                    <button
+                      key={a.id}
+                      onClick={aiActions[a.id]}
+                      disabled={!!aiLoading}
+                      className="group w-full rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5 text-left transition-all hover:border-violet/30 hover:bg-violet/[0.05] disabled:opacity-60"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet/10 text-violet-2">
+                          {aiLoading === a.id ? <Loader2 size={13} className="animate-spin" /> : <Icon size={13} />}
+                        </span>
+                        <div className="flex-1">
+                          <p className="text-[12px] font-medium text-white">{a.title}</p>
+                          <p className="text-[10px] text-silver mt-0.5">{a.desc}</p>
+                        </div>
+                        <ChevronRight size={14} className="text-silver-2 transition-transform group-hover:translate-x-0.5" />
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {aiLoading && (
+                <div className="mt-4 flex items-center gap-2 rounded-xl border border-violet/20 bg-violet/[0.07] p-3 text-[11px] text-violet-2">
+                  <Loader2 size={13} className="animate-spin" /> Generating suggestions…
+                </div>
+              )}
+
+              <div className="mt-4 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5">
+                <div className="flex items-center justify-between mb-1.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-silver-2">Live summary</p>
+                  <button onClick={aiActions.summary} className="text-[10px] text-violet-2 hover:text-white transition-colors inline-flex items-center gap-1"><RefreshCw size={10} /> Rewrite</button>
+                </div>
+                <p className="text-[11px] leading-relaxed text-[#D4D4D8] line-clamp-4">{data.summary}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5">
+        <p className="text-[12px] font-semibold text-white mb-1">Accent color</p>
+        <p className="text-[10.5px] text-silver mb-3">Applied to headings and highlights.</p>
+        <div className="flex items-center gap-2.5">
+          {ACCENTS.map((c) => (
+            <button
+              key={c.value}
+              onClick={() => setAccent(c.value)}
+              title={c.name}
+              className={`h-7 w-7 rounded-full transition-transform ${accent === c.value ? 'scale-110 ring-2 ring-white/70 ring-offset-2 ring-offset-[#141418]' : 'hover:scale-105'}`}
+              style={{ backgroundColor: c.value }}
+            />
+          ))}
+          <label className="relative ml-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/15 text-silver hover:text-white transition-colors">
+            <Plus size={13} />
+            <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" title="Custom color" />
+          </label>
+        </div>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="min-h-screen bg-[#0A0A0C] text-[#F5F5F7]">
+      {/* Top bar */}
+      <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#0A0A0C]/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-[64px] max-w-[1600px] items-center justify-between gap-4 px-4 md:px-6">
+          <div className="flex items-center gap-3">
+            <button onClick={() => navigate('/dashboard')} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-silver hover:text-white hover:bg-white/[0.06] transition-colors" title="Back to dashboard">
+              <ArrowLeft size={17} />
+            </button>
+            <div className="h-6 w-px bg-white/10" />
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="text-[13px] font-medium text-white">{data.firstName} {data.lastName} — Resume</p>
+                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] text-emerald-400"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Saved</span>
+              </div>
+              <p className="text-[10.5px] text-silver-2">Draft · ATS optimized</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setMobilePanel(true)}
+              className="xl:hidden inline-flex items-center gap-1.5 rounded-lg border border-violet/30 bg-violet/10 px-3 py-2 text-[11px] font-semibold text-violet-2"
+            >
+              <Sparkles size={13} /> AI
+            </button>
+            <div className="hidden sm:flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2">
+              <Gauge size={13} className={ats.score >= 85 ? 'text-emerald-400' : 'text-violet-2'} />
+              <span className="text-[11px] text-silver">ATS</span>
+              <span className="text-[12px] font-semibold text-white">{ats.score}</span>
+            </div>
+            <button onClick={downloadPDF} disabled={downloading} className="btn-primary !py-2.5 !px-4 !text-[12px] disabled:opacity-60">
+              <Download size={14} /> {downloading ? 'Opening…' : 'Download'}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-[1600px] px-4 pb-16 pt-5 md:px-6">
+        <div className="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)_360px]">
+          {/* Editor */}
+          <div className="xl:sticky xl:top-[84px] xl:max-h-[calc(100vh-100px)] xl:overflow-y-auto xl:pr-1">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] overflow-hidden">
+              <div className="flex gap-1 overflow-x-auto border-b border-white/[0.07] p-2">
+                {TABS.map((t) => {
+                  const Icon = t.icon
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => setActiveTab(t.id)}
+                      className={`inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-semibold transition-colors ${activeTab === t.id ? 'bg-white/[0.08] text-white' : 'text-silver hover:text-white hover:bg-white/[0.03]'}`}
+                    >
+                      <Icon size={12} /> {t.label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="p-5 space-y-4">
+                {activeTab === 'personal' && (
+                  <>
+                    <div className="grid grid-cols-2 gap-3">
+                      <Field label="First name" value={data.firstName} onChange={set('firstName')} />
+                      <Field label="Last name" value={data.lastName} onChange={set('lastName')} />
+                    </div>
+                    <Field label="Professional title" value={data.title} onChange={set('title')} />
+                    <Field label="Email" value={data.email} onChange={set('email')} type="email" />
+                    <div className="grid grid-cols-2 gap-3">
+                      <Field label="Phone" value={data.phone} onChange={set('phone')} />
+                      <Field label="Location" value={data.location} onChange={set('location')} />
+                    </div>
+                    <Field label="LinkedIn" value={data.linkedin} onChange={set('linkedin')} />
+                    <div className="grid grid-cols-2 gap-3">
+                      <Field label="GitHub" value={data.github} onChange={set('github')} />
+                      <Field label="Website" value={data.website} onChange={set('website')} />
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[10px] font-semibold tracking-[0.12em] uppercase text-silver-2">Summary</span>
+                        <button onClick={aiActions.summary} disabled={!!aiLoading} className="inline-flex items-center gap-1 text-[10px] font-medium text-violet-2 hover:text-white transition-colors">
+                          {aiLoading === 'summary' ? <Loader2 size={10} className="animate-spin" /> : <Sparkles size={10} />} AI rewrite
+                        </button>
+                      </div>
+                      <textarea value={data.summary} onChange={set('summary')} rows={4} className="input-dark resize-y" />
+                    </div>
+                  </>
+                )}
+
+                {activeTab === 'experience' && (
+                  <>
+                    {data.experience.map((exp, i) => (
+                      <div key={i} className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-violet-2">Role {i + 1}</span>
+                          <IconBtn onClick={() => remExp(i)} title="Remove" tone="danger"><Trash2 size={13} /></IconBtn>
+                        </div>
+                        <Field label="Company" value={exp.company} onChange={updExp(i, 'company')} />
+                        <Field label="Role" value={exp.role} onChange={updExp(i, 'role')} />
+                        <div className="grid grid-cols-2 gap-3">
+                          <Field label="Start" value={exp.startDate} onChange={updExp(i, 'startDate')} />
+                          <Field label="End" value={exp.endDate} onChange={updExp(i, 'endDate')} />
+                        </div>
+                        <Field label="Achievements (one per line)" value={exp.description} onChange={updExp(i, 'description')} textarea />
+                      </div>
+                    ))}
+                    <button onClick={addExp} className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-violet-2 hover:text-white transition-colors"><Plus size={13} /> Add role</button>
+                    <button onClick={aiActions.experience} disabled={!!aiLoading} className="ml-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-silver hover:text-white transition-colors">
+                      {aiLoading === 'experience' ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} AI rewrite bullets
+                    </button>
+                  </>
+                )}
+
+                {activeTab === 'education' && (
+                  <>
+                    {data.education.map((edu, i) => (
+                      <div key={i} className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-violet-2">Education {i + 1}</span>
+                          <IconBtn onClick={() => remEdu(i)} title="Remove" tone="danger"><Trash2 size={13} /></IconBtn>
+                        </div>
+                        <Field label="Institution" value={edu.institution} onChange={updEdu(i, 'institution')} />
+                        <div className="grid grid-cols-2 gap-3">
+                          <Field label="Degree" value={edu.degree} onChange={updEdu(i, 'degree')} />
+                          <Field label="Field" value={edu.field} onChange={updEdu(i, 'field')} />
+                        </div>
+                        <div className="grid grid-cols-3 gap-3">
+                          <Field label="Start" value={edu.startYear} onChange={updEdu(i, 'startYear')} />
+                          <Field label="End" value={edu.endYear} onChange={updEdu(i, 'endYear')} />
+                          <Field label="Grade" value={edu.grade} onChange={updEdu(i, 'grade')} />
+                        </div>
+                      </div>
+                    ))}
+                    <button onClick={addEdu} className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-violet-2 hover:text-white transition-colors"><Plus size={13} /> Add education</button>
+                  </>
+                )}
+
+                {activeTab === 'projects' && (
+                  <>
+                    {data.projects.map((p, i) => (
+                      <div key={i} className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-violet-2">Project {i + 1}</span>
+                          <IconBtn onClick={() => remProj(i)} title="Remove" tone="danger"><Trash2 size={13} /></IconBtn>
+                        </div>
+                        <Field label="Name" value={p.name} onChange={updProj(i, 'name')} />
+                        <Field label="Description (one per line)" value={p.description} onChange={updProj(i, 'description')} textarea />
+                        <Field label="Tech stack" value={p.tech} onChange={updProj(i, 'tech')} />
+                        <Field label="Link" value={p.link} onChange={updProj(i, 'link')} />
+                      </div>
+                    ))}
+                    <button onClick={addProj} className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-violet-2 hover:text-white transition-colors"><Plus size={13} /> Add project</button>
+                  </>
+                )}
+
+                {activeTab === 'skills' && (
+                  <>
+                    <Field label="Skills (comma separated)" value={data.skills} onChange={set('skills')} textarea />
+                    <Field label="Certifications" value={data.certifications} onChange={set('certifications')} textarea />
+                    <Field label="Languages" value={data.languages} onChange={set('languages')} />
+                    <button onClick={aiActions.keywords} disabled={!!aiLoading} className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-violet-2 hover:text-white transition-colors">
+                      {aiLoading === 'keywords' ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} Suggest missing keywords
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5">
+              <div className="flex items-center gap-2 text-[10.5px] text-silver">
+                <Save size={12} className="text-emerald-400" />
+                Changes are saved locally. <span className="text-white">Drag sections in the preview</span> to reorder.
+              </div>
+            </div>
+          </div>
+
+          {/* Preview */}
+          <div className="min-w-0">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileText size={14} className="text-violet-2" />
+                <p className="text-[12px] font-medium text-white">Live preview</p>
+                <span className="text-[10px] text-silver-2">Click text to edit inline</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {ACCENTS.slice(0, 5).map((c) => (
+                  <button key={c.value} onClick={() => setAccent(c.value)} className={`h-3.5 w-3.5 rounded-full transition-transform ${accent === c.value ? 'scale-125 ring-1 ring-white/80' : ''}`} style={{ backgroundColor: c.value }} title={c.name} />
+                ))}
+              </div>
+            </div>
+            <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#1A1A1F] p-3 md:p-6">
+              <div className="mx-auto w-[720px] shadow-[0_30px_90px_rgba(0,0,0,0.55)]">
+                <ResumePaper
+                  data={data}
+                  accent={accent}
+                  order={sectionOrder}
+                  onReorder={reorder}
+                  onInline={setInline}
+                  onSectionClick={(id) => {
+                    if (id === 'summary') setActiveTab('personal')
+                    else if (id === 'skills') setActiveTab('skills')
+                    else if (id === 'education') setActiveTab('education')
+                    else if (id === 'projects') setActiveTab('projects')
+                    else setActiveTab('experience')
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* AI panel desktop */}
+          <div className="hidden xl:block xl:sticky xl:top-[84px] xl:max-h-[calc(100vh-100px)] xl:overflow-y-auto xl:pl-1">
+            {panel}
+          </div>
+        </div>
+
+        {/* AI panel mobile drawer */}
+        {mobilePanel && (
+          <div className="fixed inset-0 z-50 xl:hidden">
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobilePanel(false)} />
+            <div className="absolute right-0 top-0 h-full w-full max-w-md overflow-y-auto border-l border-white/10 bg-[#0D0D10] p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <p className="text-[13px] font-semibold text-white">AI assistant</p>
+                <IconBtn onClick={() => setMobilePanel(false)} title="Close"><X size={16} /></IconBtn>
+              </div>
+              {panel}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
 }

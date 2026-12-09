@@ -1,3 +1,4 @@
+/* global process */
 export const config = {
   runtime: "edge",
 };
@@ -80,7 +81,7 @@ Text: "${inputText.trim()}"
     return new Response(JSON.stringify({ result: finalText }), {
       status: 200,
     });
-  } catch (err) {
+  } catch {
     return new Response(JSON.stringify({ error: "AI enhancement failed." }), {
       status: 500,
     });

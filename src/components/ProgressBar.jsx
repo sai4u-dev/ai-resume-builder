@@ -1,56 +1,30 @@
-import React, { useMemo } from "react";
-import { useSelector } from "react-redux";
+import React, { useMemo } from 'react'
+import { useSelector } from 'react-redux'
 
 function ProgressBar({ submittedFormCount }) {
-  const allForms = useSelector((state) => state.formData);
+  const allForms = useSelector((state) => state.formData)
 
-  // Get total number of forms
   const allFormCount = useMemo(() => {
-    if (allForms) {
-      const allFormsInArray = Object.keys(allForms);
-      return allFormsInArray.length - 2;
-    }
-    return 0;
-  }, [allForms]);
+    if (allForms) return Math.max(Object.keys(allForms).length - 2, 1)
+    return 0
+  }, [allForms])
 
-  // Create circle + line structure
-  const steps = useMemo(() => {
-    const elements = [];
-    for (let i = 1; i <= allFormCount; i++) {
-      elements.push(
-        <div
-          key={`circle-${i}`}
-
-          aria-label={`Step ${i}`}
-          className={`w-9 h-9 rounded-lg flex justify-center items-center text-base font-semibold transition-all duration-300
-            ${i <= submittedFormCount ? "bg-green-500 text-white scale-100" : "bg-gray-400 text-gray-900"}
-          `}
-        >
-          {i}
-        </div>
-      );
-
-      if (i < allFormCount) {
-        elements.push(
-          <div
-            key={`line-${i}`}
-            className={`flex-1 h-1 transition-all duration-300
-              ${i < submittedFormCount ? "bg-green-500" : "bg-gray-300"}
-            `}
-          ></div>
-        );
-      }
-    }
-    return elements;
-  }, [allFormCount, submittedFormCount]);
-
+  const pct = Math.min((submittedFormCount / Math.max(allFormCount, 1)) * 100, 100)
 
   return (
-    <div className="w-full flex items-center gap-3 mt-16">
-      {/* React will render the elements from the array if array is of ui elements */}
-      {steps}
+    <div className="w-full" aria-label={`Step ${submittedFormCount} of ${allFormCount}`}>
+      <div className="mb-2.5 flex items-center justify-between text-[11px] font-medium">
+        <span className="text-violet-2 tracking-[0.14em] uppercase">Step {Math.min(submittedFormCount, allFormCount)} of {allFormCount}</span>
+        <span className="text-silver-2">{Math.round(pct)}% complete</span>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-violet-glow via-violet to-violet-2 shadow-[0_0_12px_rgba(139,92,246,0.5)] transition-all duration-700 ease-out"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
     </div>
-  );
+  )
 }
 
-export default ProgressBar;
+export default ProgressBar

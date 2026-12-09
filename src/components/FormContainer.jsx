@@ -1,5 +1,5 @@
 import { useDispatch, useSelector } from 'react-redux'
-import { updateData, updateFormRender, updateStoreData, updateBackRender } from '../features/formDataSlice'
+import { updateData, updateFormRender, updateBackRender } from '../features/formDataSlice'
 import { FORM_SECTIONS, getLabel, SECTION_TITLES, isRequiredFieldsFilled, validateField } from '../constant'
 import { useNavigate } from 'react-router-dom'
 import RenderingBasicForm from './RenderBasicForm'
@@ -7,90 +7,77 @@ import NestedForm from './NestedForm'
 import { useEffect, useState } from 'react'
 
 const containerStyles = `
-  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap');
-
   .fc-root {
-    --or50: #FFF4ED;
-    --or100: #FFE4CC;
-    --or200: #FFC599;
-    --or400: #F97316;
-    --or600: #C2410C;
-    --sk50: #F0F9FF;
-    --sk100: #E0F2FE;
-    --sk200: #BAE6FD;
-    --sk400: #38BDF8;
-    --sk600: #0284C7;
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Outfit', sans-serif;
+    --violet: #8B5CF6;
+    --violet-2: #A78BFA;
+    --violet-deep: #6D28D9;
+    --line: rgba(255,255,255,0.08);
   }
 
   .fc-wrapper {
-    padding: 40px 24px;
     width: 100%;
-    transition: background 0.2s;
+    padding: 0;
+    background: transparent;
+    color: #F5F5F7;
   }
-  .fc-wrapper.light { background: #FAFAFA; color: #111; }
-  .fc-wrapper.dark  { background: #1A1F2B; color: #F1F5F9; }
 
-  .fc-inner { max-width: 780px; margin: 0 auto; }
+  .fc-inner { max-width: 720px; margin: 0 auto; }
 
   /* Section header */
   .fc-section-header {
     display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 28px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 24px;
   }
   .fc-section-tag {
-    font-family: 'Syne', sans-serif;
+    font-family: 'Outfit', sans-serif;
     font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
+    font-weight: 600;
+    letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: var(--or600);
-    background: var(--or50);
-    border: 1px solid var(--or200);
-    padding: 4px 10px;
-    border-radius: 4px;
+    color: #A78BFA;
+    background: rgba(139,92,246,0.1);
+    border: 1px solid rgba(139,92,246,0.25);
+    padding: 5px 11px;
+    border-radius: 999px;
   }
-  .fc-section-tag.dark {
-    color: #FDBA74;
-    background: rgba(249,115,22,0.1);
-    border-color: rgba(249,115,22,0.25);
-  }
+  .fc-section-tag.light { color: #A78BFA; background: rgba(139,92,246,0.1); border-color: rgba(139,92,246,0.25); }
   .fc-title {
-    font-family: 'Syne', sans-serif;
-    font-size: 26px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: #0F172A;
+    font-family: 'Outfit', sans-serif;
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    color: #FFFFFF;
     margin: 0;
+    text-transform: capitalize;
   }
-  .fc-title.dark { color: #F8FAFC; }
+  .fc-title.light { color: #FFFFFF; }
 
   /* Form card */
   .fc-card {
-    border-radius: 16px;
-    padding: 32px;
-    transition: background 0.2s, border 0.2s;
+    border-radius: 20px;
+    padding: 30px;
     position: relative;
-    overflow: hidden;
+    overflow: visible;
+    background: rgba(255,255,255,0.025);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 24px 80px rgba(0,0,0,0.35);
+    backdrop-filter: blur(20px);
+  }
+  .fc-card.light {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 24px 80px rgba(0,0,0,0.35);
   }
   .fc-card::before {
     content: '';
     position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: linear-gradient(to right, var(--or400), var(--sk400));
-  }
-  .fc-card.light {
-    background: #FFFFFF;
-    border: 1px solid #E5E7EB;
-    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
-  }
-  .fc-card.dark {
-    background: #0F172A;
-    border: 1px solid #1E293B;
-    box-shadow: 0 4px 32px rgba(0,0,0,0.4);
+    top: 0; left: 24px; right: 24px;
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(167,139,250,0.6), transparent);
   }
 
   /* Button row */
@@ -98,78 +85,63 @@ const containerStyles = `
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 32px;
-    padding-top: 24px;
-    border-top: 1px solid #F1F5F9;
+    margin-top: 30px;
+    padding-top: 22px;
+    border-top: 1px solid rgba(255,255,255,0.07);
   }
-  .fc-btn-row.dark { border-color: #1E293B; }
 
   /* Previous button */
   .fc-btn-prev {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 20px;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 600;
+    padding: 11px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
     cursor: pointer;
-    border: 1.5px solid var(--sk400);
-    color: var(--sk600);
-    background: var(--sk50);
-    transition: all 0.18s;
-    font-family: 'DM Sans', sans-serif;
+    border: 1px solid rgba(255,255,255,0.14);
+    color: #E4E4E7;
+    background: transparent;
+    transition: all 0.2s ease;
+    font-family: 'Outfit', sans-serif;
   }
-  .fc-btn-prev:hover { background: var(--sk100); border-color: var(--sk600); }
-  .fc-btn-prev.dark {
-    border-color: rgba(56,189,248,0.4);
-    color: var(--sk400);
-    background: rgba(56,189,248,0.08);
-  }
-  .fc-btn-prev.dark:hover { background: rgba(56,189,248,0.14); }
+  .fc-btn-prev:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.28); }
+  .fc-btn-prev.light { border-color: rgba(255,255,255,0.14); color: #E4E4E7; background: transparent; }
 
   /* Next / Submit button */
   .fc-btn-next {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 11px 28px;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 700;
+    padding: 12px 26px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
-    border: none;
+    border: 1px solid rgba(167,139,250,0.4);
     color: #fff;
-    background: var(--or400);
-    transition: all 0.18s;
-    font-family: 'Syne', sans-serif;
-    letter-spacing: 0.03em;
-    position: relative;
-    overflow: hidden;
-  }
-  .fc-btn-next::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to bottom right, rgba(255,255,255,0.15), transparent);
+    background: linear-gradient(135deg, #8B5CF6, #6D28D9);
+    transition: all 0.2s ease;
+    font-family: 'Outfit', sans-serif;
+    box-shadow: 0 6px 24px rgba(139,92,246,0.3);
   }
   .fc-btn-next:hover:not(:disabled) {
-    background: var(--or600);
     transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(249,115,22,0.35);
+    box-shadow: 0 10px 34px rgba(139,92,246,0.45);
+    filter: brightness(1.06);
   }
   .fc-btn-next:active:not(:disabled) { transform: translateY(0); }
   .fc-btn-next:disabled {
-    background: #CBD5E1;
-    color: #94A3B8;
+    background: rgba(255,255,255,0.05);
+    color: #71717A;
+    border-color: rgba(255,255,255,0.08);
     cursor: not-allowed;
     box-shadow: none;
   }
 
   .fc-btn-spacer { flex: 1; }
-
-  /* Arrow icons in buttons */
-  .fc-arrow { font-size: 16px; line-height: 1; }
+  .fc-arrow { font-size: 15px; line-height: 1; }
 `;
 
 function FormContainer({ setSubmittedFormCount, submittedFormCount }) {
@@ -181,7 +153,7 @@ function FormContainer({ setSubmittedFormCount, submittedFormCount }) {
     const sectionTitle = SECTION_TITLES[currentForm]
     const isFinalSection = [FORM_SECTIONS.CERTIFICATIONS].includes(currentForm)
     const [errors, setErrors] = useState({})
-    const [isDisabled, setIsDisabled] = useState(true)
+    const isDisabled = !isRequiredFieldsFilled(renderingArray)
 
     useEffect(() => {
         document.title = `${currentForm} - Resume Builder`
@@ -220,11 +192,6 @@ function FormContainer({ setSubmittedFormCount, submittedFormCount }) {
         dispatch(updateBackRender())
         setSubmittedFormCount((prev) => Math.max(prev - 1, 0))
     }
-
-    useEffect(() => {
-        const filled = isRequiredFieldsFilled(renderingArray)
-        setIsDisabled(!filled)
-    }, [renderingArray])
 
     const dm = darkMode ? 'dark' : 'light'
 
