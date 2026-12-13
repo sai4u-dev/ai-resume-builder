@@ -146,6 +146,7 @@ npm run test:e2e
 When MongoDB/JWT are configured and a user is authenticated, the API stores activity logs in the `activityLogs` collection.
 
 Logged events include:
+
 - Auth: register/login success/failure, profile fetch
 - Resume: list/view/create/update/delete
 - AI: enhance requests and failures

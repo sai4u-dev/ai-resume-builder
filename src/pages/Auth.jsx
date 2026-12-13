@@ -23,8 +23,7 @@ export default function Auth() {
         mode === 'register'
           ? { name: name.trim(), email: email.trim(), password }
           : { email: email.trim(), password }
-      const result =
-        mode === 'register' ? await api.register(payload) : await api.login(payload)
+      const result = mode === 'register' ? await api.register(payload) : await api.login(payload)
       if (result?.token) setToken(result.token)
       trackActivity(mode === 'register' ? 'user.registered.client' : 'user.login.client', {
         email: email.trim(),
@@ -116,7 +115,11 @@ export default function Auth() {
                 </div>
               )}
 
-              <button type="submit" disabled={loading} className="btn-violet w-full justify-center disabled:opacity-60">
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-violet w-full justify-center disabled:opacity-60"
+              >
                 {loading ? (
                   <>
                     <Loader2 size={15} className="animate-spin" />
@@ -135,7 +138,8 @@ export default function Auth() {
             </form>
 
             <p className="mt-5 text-[11px] leading-relaxed text-silver-2">
-              No account? You can still use the editor locally. Sign in is only needed for saved account data and activity logs.
+              No account? You can still use the editor locally. Sign in is only needed for saved
+              account data and activity logs.
             </p>
           </div>
         </Reveal>
