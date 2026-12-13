@@ -25,3 +25,5 @@ Instead:
 - Never commit secrets, API keys, or production credentials.
 - Use `.env` for local configuration and keep `.env.example` up to date.
 - Validate and sanitize untrusted input in API handlers.
+
+
