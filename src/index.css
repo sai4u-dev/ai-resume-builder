@@ -393,6 +393,39 @@ body {
   }
 }
 
+/* ── Light navbar polish ─────────────────────────────────────── */
+.nav-shell {
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+.nav-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.9) 30%,
+    rgba(255, 255, 255, 0.9) 70%,
+    transparent
+  );
+  pointer-events: none;
+}
+.nav-indicator {
+  will-change: transform, width;
+}
+.nav-indicator-dot {
+  will-change: transform, width;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-shell,
+  .nav-shell * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
 /* Print */
 @media print {
   body {

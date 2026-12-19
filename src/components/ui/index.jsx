@@ -3,10 +3,17 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 
 /* ── Brand mark ─────────────────────────────────────────────── */
-export function Brand({ compact = false }) {
+export function Brand({ compact = false, tone = 'dark' }) {
+  const light = tone === 'light'
   return (
     <Link to="/" className="group flex items-center gap-2.5" aria-label="ResumeAI home">
-      <span className="relative flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-br from-violet-2 to-violet-glow shadow-[0_4px_20px_rgba(139,92,246,0.35)] transition-transform duration-300 group-hover:scale-105">
+      <span
+        className={`relative flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-br from-violet-2 to-violet-glow transition-all duration-300 group-hover:scale-105 group-hover:-rotate-3 ${
+          light
+            ? 'shadow-[0_4px_16px_rgba(139,92,246,0.32)] group-hover:shadow-[0_6px_22px_rgba(139,92,246,0.45)]'
+            : 'shadow-[0_4px_20px_rgba(139,92,246,0.35)]'
+        }`}
+      >
         <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
           <path
             d="M4 2.5h7.2a2.8 2.8 0 0 1 0 5.6H4V2.5Z"
@@ -24,8 +31,11 @@ export function Brand({ compact = false }) {
         </svg>
       </span>
       {!compact && (
-        <span className="text-[17px] font-semibold tracking-[-0.03em] text-white">
-          resume<span className="text-violet-2">ai</span>
+        <span
+          className={`text-[17px] font-semibold tracking-[-0.03em] ${light ? 'text-zinc-900' : 'text-white'}`}
+        >
+          resume
+          <span className={light ? 'text-violet-600' : 'text-violet-2'}>ai</span>
         </span>
       )}
     </Link>
