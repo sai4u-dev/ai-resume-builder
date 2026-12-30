@@ -91,7 +91,10 @@ export default function NavBar() {
   }
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
+    <header
+      className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5"
+      style={{ opacity: location.pathname !== '/resume' ? 1 : 0, pointerEvents: location.pathname !== '/resume' ? 'auto' : 'none' }}
+    >
       <nav
         aria-label="Primary"
         className={`nav-shell relative mx-auto max-w-7xl overflow-hidden rounded-2xl border transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${

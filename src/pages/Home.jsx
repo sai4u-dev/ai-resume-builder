@@ -17,6 +17,10 @@ import {
 import { RESUME_TEMPLATES } from '../utils/resumeTemplates'
 import { Reveal, Ambient, SectionHeading, ScoreRing, Brand } from '../components/ui'
 import TemplateThumb from '../components/TemplateThumb'
+import { setStorageItem } from '../utils/storage'
+
+
+
 
 /* ── Static data ─────────────────────────────────────────────── */
 const logos = ['Stripe', 'Linear', 'Vercel', 'Notion', 'Figma', 'Spotify']
