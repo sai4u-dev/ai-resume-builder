@@ -31,6 +31,8 @@ import {
   Save,
   LayoutTemplate,
 } from 'lucide-react'
+import { jsPDF } from 'jspdf'
+import html2canvas from 'html2canvas'
 import { ScoreRing, Chip } from '../components/ui'
 import TemplateThumb from '../components/TemplateThumb'
 import { RESUME_TEMPLATES, getTemplate } from '../utils/resumeTemplates'
@@ -689,7 +691,7 @@ function ResumePaper({ data, accent, order, template, onReorder, onInline, onSec
   return (
     <div
       id="resume-preview"
-      className="resume-paper mx-auto w-full max-w-[720px] bg-white text-[#111]"
+      className="resume-paper mx-auto w-full bg-white text-[#111]"
       style={{
         fontFamily:
           template.font === 'serif'
@@ -942,35 +944,40 @@ export default function ResumeBuilder() {
     },
   }
 
-  const downloadPDF = () => {
+  const downloadPDF = async () => {
     setDownloading(true)
     const preview = document.getElementById('resume-preview')
     if (!preview) {
       setDownloading(false)
       return
     }
-    const printWindow = window.open('', '_blank')
-    if (!printWindow) {
-      window.alert('Pop-up blocked. Allow pop-ups for this site to download the PDF.')
-      setDownloading(false)
-      return
+    try {
+      const canvas = await html2canvas(preview, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#fff',
+      })
+      const imgData = canvas.toDataURL('image/jpeg', 1.0)
+      const pdf = new jsPDF('p', 'mm', 'a4')
+      const canvasWidth = canvas.width
+      const canvasHeight = canvas.height
+      const pageWidth = 210
+      const pageHeight = 297
+      const ratio = canvasWidth / canvasHeight
+      let width = pageWidth
+      let height = pageWidth / ratio
+      if (height > pageHeight) {
+        height = pageHeight
+        width = pageHeight * ratio
+      }
+      pdf.addImage(imgData, 'JPEG', (pageWidth - width) / 2, 0, width, height)
+      pdf.save(`resume-${data.templateId}.pdf`)
+    } catch (error) {
+      console.error('PDF generation error:', error)
+      window.alert('Failed to generate PDF. Please try again.')
     }
-    const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
-      .map((node) => node.outerHTML)
-      .join('\n')
-    printWindow.document.write(`
-      <html><head><base href="${window.location.origin}"><title>${data.firstName} ${data.lastName} - Resume</title>${styles}
-      <style>*{margin:0;padding:0;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-      body{background:#fff;}@page{margin:0;size:A4;} #resume-preview{width:720px!important;box-shadow:none!important;}
-      @media print{body{-webkit-print-color-adjust:exact;}}</style></head>
-      <body>${preview.outerHTML}</body></html>`)
-    printWindow.document.close()
-    setTimeout(() => {
-      printWindow.print()
-      printWindow.close()
-      setDownloading(false)
-      trackActivity('resume.export_pdf', { templateId: data.templateId })
-    }, 900)
+    setDownloading(false)
+    trackActivity('resume.export_pdf', { templateId: data.templateId })
   }
 
   const panel = (

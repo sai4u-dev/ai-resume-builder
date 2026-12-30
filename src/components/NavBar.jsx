@@ -97,7 +97,7 @@ export default function NavBar() {
     >
       <nav
         aria-label="Primary"
-        className={`nav-shell relative mx-auto max-w-7xl overflow-hidden rounded-2xl border transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`nav-shell overflow-hidden rounded-2xl border transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           scrolled || open
             ? 'border-zinc-900/[0.08] bg-white/90 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.18)]'
             : 'border-zinc-900/[0.05] bg-white/70 shadow-[0_8px_30px_-14px_rgba(15,23,42,0.12)]'
